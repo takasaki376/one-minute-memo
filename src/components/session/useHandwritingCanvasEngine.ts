@@ -27,6 +27,10 @@ export function useHandwritingCanvasEngine({
 
   const [penSize, setPenSize] = useState<PenSize>("m");
   const [tool, setTool] = useState<"pen" | "eraser">("pen");
+  /** ツールバーで選んだ太さ。スマホ表示中も上書きしない */
+  const preferredPenSizeRef = useRef<PenSize>("m");
+  /** スマホ幅のときだけ描画線幅を「細」にする */
+  const mobileThinPenRef = useRef(false);
   const [svgViewBoxSize, setSvgViewBoxSize] = useState({
     width: 1,
     height: 1,
@@ -57,7 +61,8 @@ export function useHandwritingCanvasEngine({
   /** 直近の onChange がローカル描画の反映であるとき、親からの同じ value で二重デコード・全貼り直しを避ける */
   const pendingLocalExportRef = useRef(false);
   useEffect(() => {
-    penSizeRef.current = penSize;
+    preferredPenSizeRef.current = penSize;
+    penSizeRef.current = mobileThinPenRef.current ? "s" : penSize;
   }, [penSize]);
 
   useEffect(() => {
@@ -65,8 +70,14 @@ export function useHandwritingCanvasEngine({
   }, [tool]);
 
   const selectPenSize = useCallback((nextPenSize: PenSize) => {
-    penSizeRef.current = nextPenSize;
+    preferredPenSizeRef.current = nextPenSize;
+    penSizeRef.current = mobileThinPenRef.current ? "s" : nextPenSize;
     setPenSize(nextPenSize);
+  }, []);
+
+  const setMobileThinPen = useCallback((enabled: boolean) => {
+    mobileThinPenRef.current = enabled;
+    penSizeRef.current = enabled ? "s" : preferredPenSizeRef.current;
   }, []);
 
   const selectTool = useCallback((nextTool: "pen" | "eraser") => {
@@ -713,6 +724,7 @@ export function useHandwritingCanvasEngine({
     penSize,
     tool,
     selectPenSize,
+    setMobileThinPen,
     selectTool,
     handleClear,
   };
