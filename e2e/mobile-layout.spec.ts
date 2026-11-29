@@ -105,9 +105,12 @@ test.describe("スマホ向けレイアウト", () => {
         await page.waitForTimeout(150);
         const stickyAfter = await sticky.boundingBox();
         expect(stickyAfter).not.toBeNull();
-        // 画面外へ流れても y が負になるだけだと <= 4 は通る。上端付近に留まっていることまで見る。
         expect(stickyAfter!.y).toBeGreaterThanOrEqual(0);
         expect(stickyAfter!.y).toBeLessThanOrEqual(4);
+
+        const controlsAfter = await controls.boundingBox();
+        expect(controlsAfter).not.toBeNull();
+        expect(controlsAfter!.y + controlsAfter!.height).toBeLessThanOrEqual(0);
 
         await page.getByRole("tab", { name: "手書き入力" }).click();
         await expect(page.getByTestId("split-handwriting-panel")).toBeVisible();
