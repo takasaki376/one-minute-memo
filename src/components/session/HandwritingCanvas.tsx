@@ -32,25 +32,24 @@ export function HandwritingCanvas({
     penSize,
     tool,
     selectPenSize,
+    setMobileThinPen,
     selectTool,
     handleClear,
   } = useHandwritingCanvasEngine({ value, onChange, disabled });
 
-  // スマホでは線幅「細」を適用（太さ UI は Toolbar 側で md 未満非表示）
+  // スマホでは描画だけ「細」。選択中の太さは保持し、幅が戻ったら復元する。
   useLayoutEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia(MOBILE_MAX_WIDTH_QUERY);
     const syncPenForViewport = () => {
-      if (mq.matches) {
-        selectPenSize("s");
-      }
+      setMobileThinPen(mq.matches);
     };
     syncPenForViewport();
     mq.addEventListener("change", syncPenForViewport);
     return () => {
       mq.removeEventListener("change", syncPenForViewport);
     };
-  }, [selectPenSize]);
+  }, [setMobileThinPen]);
 
   const containerClass = cc(["flex h-full min-h-0 flex-col gap-2", className]);
 

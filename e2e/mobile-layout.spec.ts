@@ -105,7 +105,8 @@ test.describe("スマホ向けレイアウト", () => {
         await page.waitForTimeout(150);
         const stickyAfter = await sticky.boundingBox();
         expect(stickyAfter).not.toBeNull();
-        // 共通ヘッダーはスクロールアウトし、テーマ＋操作行が上端付近に留まる
+        // 画面外へ流れても y が負になるだけだと <= 4 は通る。上端付近に留まっていることまで見る。
+        expect(stickyAfter!.y).toBeGreaterThanOrEqual(0);
         expect(stickyAfter!.y).toBeLessThanOrEqual(4);
 
         await page.getByRole("tab", { name: "手書き入力" }).click();
@@ -150,6 +151,30 @@ test.describe("スマホ向けレイアウト", () => {
         .getByTestId("header-nav")
         .getByRole("link", { name: "セッション", exact: true }),
     ).toBeVisible();
+  });
+
+  test("タブレットで選んだ太さはスマホ幅を経由しても残る", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    await resetE2eAppState(page);
+    await page.goto("/session");
+
+    await expect(
+      page.locator("text=/1\\s*\\/\\s*\\d+/ >> visible=true").first(),
+    ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
+
+    const thick = page.getByRole("button", { name: "線の太さ 太" });
+    await thick.click();
+    await expect(thick).toHaveAttribute("aria-pressed", "true");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(thick).toBeHidden();
+
+    await page.setViewportSize({ width: 768, height: 800 });
+    await expect(thick).toBeVisible();
+    await expect(thick).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: "線の太さ 中" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
   test("768px では手書き初期で太さ切替が見える", async ({ page }) => {

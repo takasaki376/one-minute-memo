@@ -423,7 +423,7 @@ export default function SessionPage() {
                     disabled={secondsLeft === 0}
                     aria-label={isRunning ? "一時停止" : "再開"}
                     data-testid="session-pause-resume"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:pointer-events-none disabled:opacity-50 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:pointer-events-none disabled:opacity-50 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
                   >
                     {isRunning ? (
                       <PauseIcon className="h-5 w-5 md:hidden" />
@@ -440,7 +440,7 @@ export default function SessionPage() {
                     disabled={secondsLeft === 0}
                     aria-label="このテーマを終えて次へ"
                     data-testid="session-next-theme"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-blue-500 text-white hover:bg-blue-600 disabled:pointer-events-none disabled:opacity-50 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-blue-500 text-white hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:pointer-events-none disabled:opacity-50 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
                   >
                     <NextThemeIcon className="h-5 w-5 md:hidden" />
                     <span className="hidden md:inline">
