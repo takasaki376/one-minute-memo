@@ -12,6 +12,7 @@ import {
   PauseIcon,
   PlayIcon,
 } from "@/components/session/SessionActionIcons";
+import { SessionPinnedChrome } from "@/components/session/SessionPinnedChrome";
 import { TextEditor } from "@/components/session/TextEditor";
 import { ThemeHeader } from "@/components/session/ThemeHeader";
 import { type SessionTheme, useSessionFlow } from "@/hooks/useSessionFlow";
@@ -329,10 +330,7 @@ export default function SessionPage() {
       )}
       {!hideChromeForHandwritingFocus && (
         <>
-          <div
-            className="sticky top-0 z-20 -mx-2 bg-slate-50 px-2 pt-0 md:static md:z-auto md:mx-0 md:bg-transparent md:px-0"
-            data-testid="session-sticky-chrome"
-          >
+          <SessionPinnedChrome>
             <ThemeHeader
               currentIndex={currentNumber}
               total={total}
@@ -340,7 +338,7 @@ export default function SessionPage() {
               category={currentTheme.category}
               secondsLeft={secondsLeft}
             />
-          </div>
+          </SessionPinnedChrome>
 
           <section
             className="border-t border-slate-200 bg-slate-50 pt-2 md:bg-transparent md:pt-3"

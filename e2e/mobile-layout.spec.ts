@@ -150,7 +150,7 @@ test.describe("スマホ向けレイアウト", () => {
   test("長いテキストではヘッダーが流れ、テーマと残秒は上端に残る", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 402, height: 874 });
     await resetE2eAppState(page);
     await page.goto("/session");
 
@@ -162,17 +162,43 @@ test.describe("スマホ向けレイアウト", () => {
       { length: 40 },
       (_, index) => `${index + 1}行目の長い入力です`,
     );
-    await page.getByRole("textbox", { name: "テキストメモ入力" }).fill(lines.join("\n"));
+    await page
+      .getByRole("textbox", { name: "テキストメモ入力" })
+      .fill(lines.join("\n"));
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
-    const sticky = await page.getByTestId("session-sticky-chrome").boundingBox();
+    const sticky = await page
+      .getByTestId("session-sticky-chrome")
+      .boundingBox();
     const header = await page.locator("header").boundingBox();
     expect(sticky).not.toBeNull();
     expect(header).not.toBeNull();
-    expect(sticky!.y).toBeGreaterThanOrEqual(0);
-    expect(sticky!.y).toBeLessThanOrEqual(4);
-    expect(header!.y).toBeLessThan(0);
-    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    if (!sticky || !header) {
+      return;
+    }
+    expect(sticky.y).toBeGreaterThanOrEqual(0);
+    expect(sticky.y).toBeLessThanOrEqual(4);
+    expect(header.y).toBeLessThan(0);
+    await expect(page.getByTestId("session-sticky-chrome")).toHaveAttribute(
+      "data-pinned",
+      "true",
+    );
+
+    const heading = await page
+      .getByRole("heading", { level: 2 })
+      .boundingBox();
+    const seconds = await page
+      .getByTestId("session-theme-seconds")
+      .boundingBox();
+    expect(heading).not.toBeNull();
+    expect(seconds).not.toBeNull();
+    if (!heading || !seconds) {
+      return;
+    }
+    expect(seconds.x).toBeGreaterThan(heading.x);
+    expect(seconds.y).toBeGreaterThanOrEqual(0);
+    expect(seconds.y).toBeLessThanOrEqual(heading.y + heading.height);
+    expect(heading.y).toBeGreaterThanOrEqual(0);
   });
 
   test("767px と 768px の境界でメニュー表示が切り替わる", async ({ page }) => {

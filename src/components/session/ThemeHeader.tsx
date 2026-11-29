@@ -21,7 +21,7 @@ export interface ThemeHeaderProps {
 /**
  * セッション画面の上部に表示するテーマヘッダー。
  *
- * - スマホ（md未満）: 進捗・タイマーを1行にまとめ、テーマ本文は折り返し
+ * - スマホ（md未満）: 進捗は上段、テーマ本文と残り秒は同じ行
  * - タブレット／PC（md以上）: 1行にコンパクト配置（テーマ名左、進捗＋タイマー右）
  */
 export function ThemeHeader({
@@ -53,8 +53,16 @@ export function ThemeHeader({
               {category}
             </span>
           )}
+        </div>
+        <div className="flex items-center gap-2">
+          <h2 className="min-w-0 flex-1 wrap-break-word text-base font-semibold leading-snug text-slate-900">
+            {title}
+          </h2>
           {secondsLeft !== undefined && (
-            <div className="ml-auto flex shrink-0 items-baseline gap-1 rounded-md bg-slate-100 px-2.5 py-1">
+            <div
+              className="flex shrink-0 items-baseline gap-1 rounded-md bg-slate-100 px-2.5 py-1"
+              data-testid="session-theme-seconds"
+            >
               <span className="text-xl font-bold tabular-nums text-slate-900">
                 {secondsLeft}
               </span>
@@ -62,9 +70,6 @@ export function ThemeHeader({
             </div>
           )}
         </div>
-        <h2 className="text-base font-semibold leading-snug break-words text-slate-900">
-          {title}
-        </h2>
       </div>
 
       {/* ===== タブレット／PC（md以上）: 1行コンパクトレイアウト ===== */}

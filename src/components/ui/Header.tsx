@@ -74,7 +74,7 @@ export function Header() {
   }, [menuOpen, closeMenu]);
 
   return (
-    <header className="relative border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <header className="relative z-40 border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       <div className="relative mx-auto flex max-w-4xl items-center justify-between gap-3 px-3 py-3 md:px-4">
         <div className="min-w-0 shrink font-semibold text-slate-900 dark:text-slate-100">
           <Link
