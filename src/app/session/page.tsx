@@ -328,19 +328,20 @@ export default function SessionPage() {
         </div>
       )}
       {!hideChromeForHandwritingFocus && (
-        <div
-          className="sticky top-0 z-20 -mx-2 bg-slate-50 px-2 pb-2 pt-0 md:static md:z-auto md:mx-0 md:bg-transparent md:px-0 md:pb-0"
-          data-testid="session-sticky-chrome"
-        >
-          <ThemeHeader
-            currentIndex={currentNumber}
-            total={total}
-            title={currentTheme.title}
-            category={currentTheme.category}
-            secondsLeft={secondsLeft}
-          />
+        <>
+          <div
+            className="sticky top-0 z-20 -mx-2 bg-slate-50 px-2 pt-0 md:static md:z-auto md:mx-0 md:bg-transparent md:px-0"
+            data-testid="session-sticky-chrome"
+          >
+            <ThemeHeader
+              currentIndex={currentNumber}
+              total={total}
+              title={currentTheme.title}
+              category={currentTheme.category}
+              secondsLeft={secondsLeft}
+            />
+          </div>
 
-          {/* 入力モード/表示モードの操作 */}
           <section
             className="border-t border-slate-200 bg-slate-50 pt-2 md:bg-transparent md:pt-3"
             data-testid="session-controls"
@@ -451,7 +452,7 @@ export default function SessionPage() {
               )}
             </div>
           </section>
-        </div>
+        </>
       )}
 
       {/* 入力エリア */}
