@@ -492,7 +492,8 @@ export default function SessionPage() {
                 secondsLeft > 0
               }
               maxLength={1000}
-              className="min-h-[240px] h-[min(50dvh,480px)] md:h-[480px]"
+              growOnNarrow
+              className="min-h-[240px] md:h-[480px]"
             />
           </div>
         </section>
