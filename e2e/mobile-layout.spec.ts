@@ -68,6 +68,13 @@ test.describe("スマホ向けレイアウト", () => {
         ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
 
         await assertNoHorizontalOverflow(page);
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => getComputedStyle(document.documentElement).overscrollBehavior,
+            ),
+          )
+          .toBe("none");
 
         const textTab = page.getByRole("tab", { name: "テキスト入力" });
         await expect(textTab).toHaveAttribute("aria-selected", "true");
@@ -140,6 +147,34 @@ test.describe("スマホ向けレイアウト", () => {
     });
   }
 
+  test("長いテキストではヘッダーが流れ、テーマと残秒は上端に残る", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await resetE2eAppState(page);
+    await page.goto("/session");
+
+    await expect(
+      page.locator("text=/1\\s*\\/\\s*\\d+/ >> visible=true").first(),
+    ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
+
+    const lines = Array.from(
+      { length: 40 },
+      (_, index) => `${index + 1}行目の長い入力です`,
+    );
+    await page.getByRole("textbox", { name: "テキストメモ入力" }).fill(lines.join("\n"));
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    const sticky = await page.getByTestId("session-sticky-chrome").boundingBox();
+    const header = await page.locator("header").boundingBox();
+    expect(sticky).not.toBeNull();
+    expect(header).not.toBeNull();
+    expect(sticky!.y).toBeGreaterThanOrEqual(0);
+    expect(sticky!.y).toBeLessThanOrEqual(4);
+    expect(header!.y).toBeLessThan(0);
+    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+  });
+
   test("767px と 768px の境界でメニュー表示が切り替わる", async ({ page }) => {
     await page.setViewportSize({ width: 767, height: 800 });
     await resetE2eAppState(page);
@@ -189,6 +224,13 @@ test.describe("スマホ向けレイアウト", () => {
       page.locator("text=/1\\s*\\/\\s*\\d+/ >> visible=true").first(),
     ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
 
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => getComputedStyle(document.documentElement).overscrollBehavior,
+        ),
+      )
+      .toBe("auto");
     await expect(
       page.getByRole("tab", { name: "手書き入力" }),
     ).toHaveAttribute("aria-selected", "true");

@@ -1,8 +1,13 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import { TextEditor } from "../TextEditor";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("TextEditor", () => {
   it("value を表示し、onChange で呼び出し側に値を返す", () => {
@@ -111,5 +116,52 @@ describe("TextEditor", () => {
     expect(textarea).toHaveClass("overflow-y-auto");
     expect(textarea).toHaveClass("overscroll-contain");
     expect(textarea).toHaveClass("resize-none");
+  });
+
+  it("狭い画面では本文の高さまで伸びる", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: true,
+        media: "(max-width: 767px)",
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })),
+    );
+    vi.spyOn(
+      HTMLTextAreaElement.prototype,
+      "scrollHeight",
+      "get",
+    ).mockReturnValue(640);
+
+    render(
+      <TextEditor growOnNarrow value={"行\n".repeat(20)} onChange={vi.fn()} />,
+    );
+
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(textarea.style.height).toBe("640px");
+    expect(textarea.style.overflowY).toBe("hidden");
+  });
+
+  it("広い画面では入力欄の高さを本文に合わせない", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: false,
+        media: "(max-width: 767px)",
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })),
+    );
+
+    render(
+      <TextEditor growOnNarrow value={"行\n".repeat(20)} onChange={vi.fn()} />,
+    );
+
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(textarea.style.height).toBe("");
+    expect(textarea.style.overflowY).toBe("");
   });
 });
