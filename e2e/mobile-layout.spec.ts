@@ -68,6 +68,13 @@ test.describe("スマホ向けレイアウト", () => {
         ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
 
         await assertNoHorizontalOverflow(page);
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => getComputedStyle(document.documentElement).overscrollBehavior,
+            ),
+          )
+          .toBe("none");
 
         const textTab = page.getByRole("tab", { name: "テキスト入力" });
         await expect(textTab).toHaveAttribute("aria-selected", "true");
@@ -186,6 +193,13 @@ test.describe("スマホ向けレイアウト", () => {
       page.locator("text=/1\\s*\\/\\s*\\d+/ >> visible=true").first(),
     ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
 
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => getComputedStyle(document.documentElement).overscrollBehavior,
+        ),
+      )
+      .toBe("auto");
     await expect(
       page.getByRole("tab", { name: "手書き入力" }),
     ).toHaveAttribute("aria-selected", "true");
