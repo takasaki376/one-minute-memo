@@ -88,13 +88,13 @@ export function AuthSection() {
         <div className="mt-4 space-y-3">
           <dl className="space-y-2 text-sm">
             <div>
-              <dt className="text-slate-500">メールアドレス</dt>
+              <dt className="text-slate-500 dark:text-slate-400">メールアドレス</dt>
               <dd className="font-medium text-slate-900 dark:text-slate-100">
                 {user.email ?? "（未設定）"}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">UID</dt>
+              <dt className="text-slate-500 dark:text-slate-400">UID</dt>
               <dd className="break-all font-mono text-xs text-slate-700 dark:text-slate-300">
                 {user.uid}
               </dd>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import {
   AUTH_SIGNUP_SUCCESS_MESSAGE,
   toAuthErrorMessage,
@@ -105,7 +105,7 @@ export function AuthModal({
         >
           {title}
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           ログインは任意です。未ログインでもメモ機能は利用できます。
         </p>
 
@@ -135,7 +135,7 @@ export function AuthModal({
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
             />
           </div>
 
@@ -154,9 +154,11 @@ export function AuthModal({
               minLength={6}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
             />
-            <p className="mt-1 text-xs text-slate-500">6文字以上</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              6文字以上
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -174,7 +176,13 @@ export function AuthModal({
                 : "ログイン画面へ"}
             </button>
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={handleClose}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={GHOST_ON_DARK_CLASS}
+                onClick={handleClose}
+              >
                 キャンセル
               </Button>
               <Button

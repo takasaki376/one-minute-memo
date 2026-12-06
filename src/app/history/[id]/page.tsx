@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import {
   isLoadStagePending,
   PageError,
@@ -159,7 +159,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
         <Button href="/session" variant="secondary">
           新しくセッションを始める
         </Button>
-        <Button href="/" variant="ghost">
+        <Button href="/" variant="ghost" className={GHOST_ON_DARK_CLASS}>
           トップへ戻る
         </Button>
       </PageError>
@@ -267,7 +267,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
 
                 <div className="mt-3 text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
                   {memo.textContent || (
-                    <span className="text-slate-400 dark:text-slate-500">
+                    <span className="text-slate-600 dark:text-slate-300">
                       テキストメモはありません。
                     </span>
                   )}
@@ -302,7 +302,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
         <Button href="/session" variant="secondary">
           もう一度セッションを始める
         </Button>
-        <Button href="/" variant="ghost">
+        <Button href="/" variant="ghost" className={GHOST_ON_DARK_CLASS}>
           トップへ戻る
         </Button>
       </div>

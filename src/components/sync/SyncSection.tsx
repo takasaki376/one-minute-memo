@@ -141,7 +141,7 @@ export function SyncSection() {
         <div className="mt-4 space-y-4">
           <dl className="space-y-2 text-sm">
             <div>
-              <dt className="text-slate-500">前回同期</dt>
+              <dt className="text-slate-500 dark:text-slate-400">前回同期</dt>
               <dd className="font-medium text-slate-900 dark:text-slate-100">
                 {isRefreshing ? "読み込み中..." : formatSyncDateTime(localLastSyncedAt)}
               </dd>

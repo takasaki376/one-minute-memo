@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import { useSettings } from "@/hooks/useSettings";
 import { InputTargetCount } from "@/components/setting/InputTargetCount";
 import { InputTargetTime } from "@/components/setting/InputTargetTime";
@@ -107,7 +107,7 @@ export default function SettingPage() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           設定
         </h1>
-        <Button href="/" variant="ghost" size="sm">
+        <Button href="/" variant="ghost" size="sm" className={GHOST_ON_DARK_CLASS}>
           {/* TODO: MdOutlineClose アイコンを追加 */}
           閉じる
         </Button>
