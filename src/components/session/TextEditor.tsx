@@ -13,6 +13,8 @@ export interface TextEditorProps {
   maxLength?: number;
   className?: string;
   ariaLabel?: string;
+  /** スマホ幅では本文に合わせて高さを伸ばし、ページスクロールに任せる */
+  growOnNarrow?: boolean;
 }
 
 export function TextEditor({
@@ -24,6 +26,7 @@ export function TextEditor({
   maxLength,
   className,
   ariaLabel = "テキストメモ入力",
+  growOnNarrow = false,
 }: TextEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -32,6 +35,34 @@ export function TextEditor({
       textareaRef.current.focus();
     }
   }, [autoFocus, disabled]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || !growOnNarrow || typeof window.matchMedia !== "function") {
+      return;
+    }
+
+    const narrowQuery = window.matchMedia("(max-width: 767px)");
+
+    const syncHeight = () => {
+      if (!narrowQuery.matches) {
+        el.style.height = "";
+        el.style.overflowY = "";
+        return;
+      }
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+      el.style.overflowY = "hidden";
+    };
+
+    syncHeight();
+    narrowQuery.addEventListener("change", syncHeight);
+    return () => {
+      narrowQuery.removeEventListener("change", syncHeight);
+      el.style.height = "";
+      el.style.overflowY = "";
+    };
+  }, [growOnNarrow, value]);
 
   const containerClass = cc(["w-full", className]);
 

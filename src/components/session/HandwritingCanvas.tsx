@@ -1,11 +1,14 @@
 "use client";
 
+import { useLayoutEffect } from "react";
 import cc from "classcat";
 
 import { HandwritingToolbar } from "@/components/session/HandwritingToolbar";
 import { useHandwritingCanvasEngine } from "@/components/session/useHandwritingCanvasEngine";
 
 export type { PenSize } from "@/components/session/handwritingStrokeUtils";
+
+const MOBILE_MAX_WIDTH_QUERY = "(max-width: 767px)";
 
 export interface HandwritingCanvasProps {
   value?: string | null;
@@ -29,9 +32,24 @@ export function HandwritingCanvas({
     penSize,
     tool,
     selectPenSize,
+    setMobileThinPen,
     selectTool,
     handleClear,
   } = useHandwritingCanvasEngine({ value, onChange, disabled });
+
+  // スマホでは描画だけ「細」。選択中の太さは保持し、幅が戻ったら復元する。
+  useLayoutEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(MOBILE_MAX_WIDTH_QUERY);
+    const syncPenForViewport = () => {
+      setMobileThinPen(mq.matches);
+    };
+    syncPenForViewport();
+    mq.addEventListener("change", syncPenForViewport);
+    return () => {
+      mq.removeEventListener("change", syncPenForViewport);
+    };
+  }, [setMobileThinPen]);
 
   const containerClass = cc(["flex h-full min-h-0 flex-col gap-2", className]);
 

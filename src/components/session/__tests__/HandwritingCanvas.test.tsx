@@ -186,6 +186,79 @@ describe("HandwritingCanvas", () => {
     expect(mockCtx.fill).not.toHaveBeenCalled();
   });
 
+  it("スマホ幅では描画を細にし、幅を戻すと選択した太さで描く", async () => {
+    let matches = false;
+    let changeListener: ((event: MediaQueryListEvent) => void) | undefined;
+    const mediaQueryList = {
+      get matches() {
+        return matches;
+      },
+      media: "(max-width: 767px)",
+      addEventListener: (
+        type: string,
+        listener: (event: MediaQueryListEvent) => void,
+      ) => {
+        if (type === "change") changeListener = listener;
+      },
+      removeEventListener: () => {
+        changeListener = undefined;
+      },
+      dispatchEvent: () => false,
+    };
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => mediaQueryList),
+    );
+
+    const { container } = render(<HandwritingCanvas onChange={vi.fn()} />);
+    const canvas = getCanvas(container);
+    setupCanvasForPointer(canvas);
+
+    fireEvent.click(screen.getByLabelText("線の太さ 太"));
+    expect(screen.getByLabelText("線の太さ 太")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    matches = true;
+    act(() => {
+      changeListener?.({ matches: true } as MediaQueryListEvent);
+    });
+    expect(screen.getByLabelText("線の太さ 太")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await act(async () => {
+      fireEvent.pointerDown(canvas, {
+        clientX: 10,
+        clientY: 10,
+        pointerId: 1,
+        buttons: 1,
+      });
+    });
+    expect(mockCtx.lineWidth).toBe(2);
+
+    matches = false;
+    act(() => {
+      changeListener?.({ matches: false } as MediaQueryListEvent);
+    });
+
+    await act(async () => {
+      fireEvent.pointerDown(canvas, {
+        clientX: 40,
+        clientY: 40,
+        pointerId: 2,
+        buttons: 1,
+      });
+    });
+    expect(mockCtx.lineWidth).toBe(8);
+    expect(screen.getByLabelText("線の太さ 太")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("初期はペン（pen）が選択され、消しゴムに切り替えられる", () => {
     render(<HandwritingCanvas onChange={vi.fn()} />);
 
