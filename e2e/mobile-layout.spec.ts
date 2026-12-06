@@ -99,25 +99,21 @@ test.describe("スマホ向けレイアウト", () => {
 
         const sticky = page.getByTestId("session-sticky-chrome");
         await expect(sticky).toBeVisible();
+        const stickyBox = await sticky.boundingBox();
+        const viewport = page.viewportSize();
+        expect(stickyBox).not.toBeNull();
+        expect(viewport).not.toBeNull();
+        expect(stickyBox!.y).toBeGreaterThanOrEqual(0);
+        expect(stickyBox!.y).toBeLessThan(viewport!.height);
 
-        await page.evaluate(() => {
-          const surface = document.querySelector(
-            '[data-testid="split-layout"]',
-          ) as HTMLElement | null;
-          if (surface) {
-            surface.style.minHeight = "2200px";
-          }
-          window.scrollTo(0, document.body.scrollHeight);
-        });
-        await page.waitForTimeout(150);
-        const stickyAfter = await sticky.boundingBox();
-        expect(stickyAfter).not.toBeNull();
-        expect(stickyAfter!.y).toBeGreaterThanOrEqual(0);
-        expect(stickyAfter!.y).toBeLessThanOrEqual(4);
-
-        const controlsAfter = await controls.boundingBox();
-        expect(controlsAfter).not.toBeNull();
-        expect(controlsAfter!.y + controlsAfter!.height).toBeLessThanOrEqual(0);
+        const textBox = await page
+          .getByRole("textbox", { name: "テキストメモ入力" })
+          .boundingBox();
+        expect(textBox).not.toBeNull();
+        expect(textBox!.height).toBeGreaterThanOrEqual(viewport!.height * 0.45);
+        expect(textBox!.y + textBox!.height).toBeGreaterThan(
+          viewport!.height - 48,
+        );
 
         await page.getByRole("tab", { name: "手書き入力" }).click();
         await expect(page.getByTestId("split-handwriting-panel")).toBeVisible();
@@ -147,7 +143,7 @@ test.describe("スマホ向けレイアウト", () => {
     });
   }
 
-  test("長いテキストではヘッダーが流れ、テーマと残秒は上端に残る", async ({
+  test("入力にフォーカスしてもテーマと残秒は残り、本文は欄内でスクロールする", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 402, height: 874 });
@@ -162,27 +158,29 @@ test.describe("スマホ向けレイアウト", () => {
       { length: 40 },
       (_, index) => `${index + 1}行目の長い入力です`,
     );
-    await page
-      .getByRole("textbox", { name: "テキストメモ入力" })
-      .fill(lines.join("\n"));
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const textbox = page.getByRole("textbox", { name: "テキストメモ入力" });
+    await textbox.fill(lines.join("\n"));
+    const themeBeforeFocus = await page
+      .getByTestId("session-sticky-chrome")
+      .boundingBox();
+    await textbox.focus();
 
     const sticky = await page
       .getByTestId("session-sticky-chrome")
       .boundingBox();
-    const header = await page.locator("header").boundingBox();
     expect(sticky).not.toBeNull();
-    expect(header).not.toBeNull();
-    if (!sticky || !header) {
+    expect(themeBeforeFocus).not.toBeNull();
+    if (!sticky || !themeBeforeFocus) {
       return;
     }
     expect(sticky.y).toBeGreaterThanOrEqual(0);
-    expect(sticky.y).toBeLessThanOrEqual(4);
-    expect(header.y).toBeLessThan(0);
-    await expect(page.getByTestId("session-sticky-chrome")).toHaveAttribute(
-      "data-pinned",
-      "true",
-    );
+    expect(Math.abs(sticky.y - themeBeforeFocus.y)).toBeLessThan(2);
+
+    const textMetrics = await textbox.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }));
+    expect(textMetrics.scrollHeight).toBeGreaterThan(textMetrics.clientHeight);
 
     const heading = await page
       .getByRole("heading", { level: 2 })

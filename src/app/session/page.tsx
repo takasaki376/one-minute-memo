@@ -12,7 +12,7 @@ import {
   PauseIcon,
   PlayIcon,
 } from "@/components/session/SessionActionIcons";
-import { SessionPinnedChrome } from "@/components/session/SessionPinnedChrome";
+import { NarrowSessionFrame } from "@/components/session/NarrowSessionFrame";
 import { TextEditor } from "@/components/session/TextEditor";
 import { ThemeHeader } from "@/components/session/ThemeHeader";
 import { type SessionTheme, useSessionFlow } from "@/hooks/useSessionFlow";
@@ -328,9 +328,10 @@ export default function SessionPage() {
           {`有効なテーマが不足しているため、${themeShortage.actual}件で開始します（設定:${themeShortage.requested}件）。`}
         </div>
       )}
+      <NarrowSessionFrame>
       {!hideChromeForHandwritingFocus && (
         <>
-          <SessionPinnedChrome>
+          <div data-testid="session-sticky-chrome" className="shrink-0">
             <ThemeHeader
               currentIndex={currentNumber}
               total={total}
@@ -338,10 +339,10 @@ export default function SessionPage() {
               category={currentTheme.category}
               secondsLeft={secondsLeft}
             />
-          </SessionPinnedChrome>
+          </div>
 
           <section
-            className="border-t border-slate-200 bg-slate-50 pt-2 md:bg-transparent md:pt-3"
+            className="shrink-0 border-t border-slate-200 bg-slate-50 pt-2 md:bg-transparent md:pt-3"
             data-testid="session-controls"
           >
             <div className="flex flex-row items-center justify-between gap-1 md:gap-3">
@@ -456,7 +457,7 @@ export default function SessionPage() {
       {/* 入力エリア */}
       {mountSplitInputSection && (
         <section
-          className="flex min-h-[240px] flex-col rounded-lg bg-white p-2 md:min-h-[520px] md:p-4"
+          className="flex min-h-0 flex-1 flex-col rounded-lg bg-white p-2 md:min-h-[520px] md:flex-none md:p-4"
           data-testid="split-layout"
         >
           <div
@@ -464,7 +465,7 @@ export default function SessionPage() {
             role="tabpanel"
             aria-labelledby="tab-handwriting"
             hidden={activeInputTab !== "handwriting"}
-            className="min-h-[240px] h-[min(50dvh,480px)] md:h-[480px]"
+            className="min-h-0 flex-1 md:h-[480px] md:flex-none"
             data-testid="split-handwriting-panel"
           >
             <HandwritingCanvas
@@ -479,6 +480,7 @@ export default function SessionPage() {
             role="tabpanel"
             aria-labelledby="tab-text"
             hidden={activeInputTab !== "text"}
+            className="flex min-h-0 flex-1 flex-col"
             data-testid="split-text-panel"
           >
             <TextEditor
@@ -491,12 +493,12 @@ export default function SessionPage() {
                 secondsLeft > 0
               }
               maxLength={1000}
-              growOnNarrow
-              className="min-h-[240px] md:h-[480px]"
+              className="h-full min-h-0 md:h-[480px]"
             />
           </div>
         </section>
       )}
+      </NarrowSessionFrame>
 
       {portalReady &&
         isHandwritingFocusActive &&
