@@ -10,8 +10,12 @@ export default function HomePage() {
     <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-8 max-w-xl mx-auto px-4">
       {/* アプリ名・サブタイトル */}
       <div className="text-center space-y-2">
-        <h1 className="text-4xl font-bold text-slate-900">one-minute-memo</h1>
-        <p className="text-lg text-slate-600">1分で思考を書き出すメモアプリ</p>
+        <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-100">
+          one-minute-memo
+        </h1>
+        <p className="text-lg text-slate-600 dark:text-slate-300">
+          1分で思考を書き出すメモアプリ
+        </p>
       </div>
 
       {/* 初期テーマ投入の進行状況 */}
@@ -26,7 +30,7 @@ export default function HomePage() {
       )}
 
       {/* 説明文 */}
-      <p className="text-center text-slate-700 max-w-md">
+      <p className="text-center text-slate-700 max-w-md dark:text-slate-300">
         テーマに沿って、1分間思いつくままに書き出してみましょう。
         書き終えた内容は履歴として振り返ることができます。
       </p>
@@ -72,7 +76,7 @@ export default function HomePage() {
       </div>
 
       {/* 将来的に統計を置くスペース */}
-      <div className="w-full max-w-sm mt-8 pt-8 border-t border-slate-200">
+      <div className="w-full max-w-sm mt-8 pt-8 border-t border-slate-200 dark:border-slate-700">
         {/* TODO: 簡易統計（総セッション数など）をここに配置 */}
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import { PageError, PageLoading } from "@/components/ui/PageStatus";
 import { getSessionById } from "@/lib/db/sessionsRepo";
 import {
@@ -69,7 +69,7 @@ function SessionCompleteContent() {
         <Button href="/history" variant="secondary">
           履歴一覧を見る
         </Button>
-        <Button href="/" variant="ghost">
+        <Button href="/" variant="ghost" className={GHOST_ON_DARK_CLASS}>
           トップへ戻る
         </Button>
       </PageError>
@@ -156,7 +156,7 @@ function SessionCompleteContent() {
         <Button href="/history" variant="secondary">
           履歴一覧を見る
         </Button>
-        <Button href="/session" variant="ghost">
+        <Button href="/session" variant="ghost" className={GHOST_ON_DARK_CLASS}>
           もう一度セッションを始める
         </Button>
       </section>

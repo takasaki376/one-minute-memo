@@ -331,7 +331,7 @@ export default function ThemesPageClient() {
       <div className="space-y-4">
         <div>
           <h1 className="text-xl font-semibold">テーマ管理</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             テーマの準備が完了するまでお待ちください。
           </p>
         </div>
@@ -367,14 +367,14 @@ export default function ThemesPageClient() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">テーマ管理</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             テーマの一覧を確認し、検索・編集・有効/無効・追加ができます。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {state.status === "success" && (
             <>
-              <span className="text-sm text-slate-600">{`${filteredThemes.length} / ${themes.length} 件`}</span>
+              <span className="text-sm text-slate-600 dark:text-slate-300">{`${filteredThemes.length} / ${themes.length} 件`}</span>
               <Button
                 type="button"
                 variant="primary"
@@ -459,7 +459,7 @@ export default function ThemesPageClient() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   placeholder="例: 仕事、健康、学び…"
                 />
               </div>
@@ -476,7 +476,7 @@ export default function ThemesPageClient() {
                   onChange={(e) =>
                     setCategoryFilter(e.target.value.length > 0 ? e.target.value : null)
                   }
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 >
                   <option value="">すべて</option>
                   {categories.map((c) => (
@@ -636,7 +636,7 @@ export default function ThemesPageClient() {
             >
               テーマを追加
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               追加したテーマの source は user 固定です。
             </p>
             <form
@@ -656,7 +656,7 @@ export default function ThemesPageClient() {
                   className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   テーマ名
-                  <span className="text-rose-600"> *</span>
+                  <span className="text-rose-600 dark:text-rose-400"> *</span>
                 </label>
                 <input
                   id="add-theme-name"
@@ -664,11 +664,11 @@ export default function ThemesPageClient() {
                   value={addTitle}
                   onChange={(ev) => setAddTitle(ev.target.value)}
                   maxLength={ADD_TITLE_MAX}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
                   autoComplete="off"
                   aria-invalid={Boolean(addFormError)}
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {`${addTitle.length}/${String(ADD_TITLE_MAX)} 文字`}
                 </p>
               </div>
@@ -739,16 +739,18 @@ export default function ThemesPageClient() {
             </h2>
             <dl className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex gap-2">
-                <dt className="font-medium text-slate-500">source</dt>
+                <dt className="font-medium text-slate-500 dark:text-slate-400">
+                  source
+                </dt>
                 <dd>{formatSource(editingTheme.source)}</dd>
               </div>
               <div className="flex gap-2">
-                <dt className="font-medium text-slate-500">id</dt>
+                <dt className="font-medium text-slate-500 dark:text-slate-400">id</dt>
                 <dd className="truncate font-mono">{editingTheme.id}</dd>
               </div>
             </dl>
             {editingTheme.source === "builtin" ? (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 内蔵テーマも、この端末上の表示名・カテゴリ・有効状態だけ変更できます。sourceはbuiltinのままです。
               </p>
             ) : null}
@@ -769,7 +771,7 @@ export default function ThemesPageClient() {
                   className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   テーマ名
-                  <span className="text-rose-600"> *</span>
+                  <span className="text-rose-600 dark:text-rose-400"> *</span>
                 </label>
                 <input
                   id="edit-theme-name"
@@ -777,10 +779,10 @@ export default function ThemesPageClient() {
                   value={editTitle}
                   onChange={(ev) => setEditTitle(ev.target.value)}
                   maxLength={ADD_TITLE_MAX}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
                   autoComplete="off"
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {`${editTitle.length}/${String(ADD_TITLE_MAX)} 文字`}
                 </p>
               </div>
@@ -797,11 +799,11 @@ export default function ThemesPageClient() {
                   value={editCategory}
                   onChange={(ev) => setEditCategory(ev.target.value)}
                   maxLength={ADD_CATEGORY_MAX}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
                   autoComplete="off"
                   placeholder="未入力のときは「未分類」になります"
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {`${editCategory.length}/${String(ADD_CATEGORY_MAX)} 文字`}
                 </p>
               </div>

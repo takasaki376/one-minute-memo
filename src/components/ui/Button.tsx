@@ -7,6 +7,13 @@ import cc from "classcat";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline";
 export type ButtonSize = "sm" | "md" | "lg";
 
+/**
+ * ページ背景や暗いカードの上に置く ghost。
+ * テーマ一覧やセッションのように明るい面へ置くときは付けない。
+ */
+export const GHOST_ON_DARK_CLASS =
+  "dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100 dark:focus:ring-slate-500";
+
 export interface ButtonProps {
   children: React.ReactNode;
   /** 見た目のバリエーション */
@@ -63,9 +70,9 @@ export function Button({
     secondary:
       "bg-slate-200 text-slate-900 hover:bg-slate-300 active:bg-slate-400",
     ghost:
-      "bg-transparent text-slate-700 hover:bg-slate-100 focus:ring-slate-300 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:ring-slate-500",
+      "bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-300",
     outline:
-      "border-2 border-slate-300 text-slate-700 hover:bg-slate-50 active:bg-slate-100",
+      "border-2 border-slate-500 text-slate-700 hover:bg-slate-50 active:bg-slate-100 dark:border-slate-400 dark:text-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-100 dark:active:bg-slate-600",
   };
 
   const sizeClasses: Record<ButtonSize, string> = {
@@ -83,8 +90,7 @@ export function Button({
     className,
   ]);
 
-  const spinnerColor =
-    variant === "primary" ? "border-white" : "border-slate-700";
+  const spinnerColor = "border-current";
 
   const content = (
     <>

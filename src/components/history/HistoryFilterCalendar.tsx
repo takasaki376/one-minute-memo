@@ -92,7 +92,7 @@ export function HistoryFilterCalendar({
         <button
           type="button"
           onClick={goPrev}
-          className="rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+          className="rounded-md border border-slate-300 dark:border-slate-400 px-2 py-1 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
           aria-label="前の月へ"
         >
           ‹
@@ -103,7 +103,7 @@ export function HistoryFilterCalendar({
         <button
           type="button"
           onClick={goNext}
-          className="rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+          className="rounded-md border border-slate-300 dark:border-slate-400 px-2 py-1 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
           aria-label="次の月へ"
         >
           ›
@@ -149,11 +149,11 @@ export function HistoryFilterCalendar({
               className={cc([
                 "flex min-h-[2.25rem] flex-col items-center justify-center gap-0.5 rounded-md text-sm transition-colors",
                 selected
-                  ? "bg-sky-600 text-white shadow-sm"
+                  ? "bg-sky-700 text-white shadow-sm"
                   : "text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700",
                 hasMemo &&
                   !selected &&
-                  "ring-1 ring-sky-400/70 dark:ring-sky-500/60",
+                  "ring-1 ring-sky-700 dark:ring-sky-400",
               ])}
             >
               <span>{cell.day}</span>
@@ -163,7 +163,7 @@ export function HistoryFilterCalendar({
                   hasMemo
                     ? selected
                       ? "bg-white"
-                      : "bg-sky-500 dark:bg-sky-400"
+                      : "bg-sky-700 dark:bg-sky-400"
                     : "bg-transparent",
                 ])}
                 aria-hidden

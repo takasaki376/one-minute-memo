@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import { HistoryFilterCalendar } from "@/components/history/HistoryFilterCalendar";
 import { SessionCard } from "@/components/history/SessionCard";
 import {
@@ -270,7 +270,7 @@ export default function HistoryPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="self-stretch sm:self-auto"
+                className={`self-stretch sm:self-auto ${GHOST_ON_DARK_CLASS}`}
                 onClick={() => {
                   setFilterDate("");
                   setFilterThemeId("");
