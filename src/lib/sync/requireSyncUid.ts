@@ -2,6 +2,7 @@ import "server-only";
 
 import { getAuthCookie } from "@/lib/auth/authCookies";
 import { AuthNotConfiguredError } from "@/lib/auth/authErrors";
+import { isVerifiedEmail } from "@/lib/auth/sessionUser";
 import { verifyAuthSessionCookie } from "@/lib/auth/sessionToken";
 
 import { SyncNotConfiguredError, SyncUnauthenticatedError } from "./syncErrors";
@@ -15,7 +16,7 @@ export async function requireSyncUid(): Promise<string> {
 
   try {
     const decoded = await verifyAuthSessionCookie(sessionCookie);
-    if (!decoded.uid) {
+    if (!decoded.uid || !isVerifiedEmail(decoded)) {
       throw new SyncUnauthenticatedError();
     }
     return decoded.uid;

@@ -54,7 +54,7 @@ HTTP 目安:
 
 1. クライアントは email/password だけを `POST /api/auth/signin` に送る（`NEXT_PUBLIC_*` 不要）
 2. サーバーが Identity Toolkit REST（`accounts:signInWithPassword`）で **ID token** を取得する
-3. Admin で検証して session cookie を発行する
+3. Admin で検証して session cookie を発行する。`email_verified !== true` のときは Cookie を作らず `AUTH_EMAIL_NOT_VERIFIED`（403）を返す
 
 ```ts
 {
@@ -73,7 +73,7 @@ HTTP 目安:
 | -------------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | Cookie なし（未ログイン）  | **200** | `{ user: null, configured }` … 正常な未ログイン。`configured` は Admin + Web API キーの有無 |
 | Cookie あり・有効          | **200** | `{ user: SessionUser, configured: true }`                                                   |
-| Cookie あり・失効 / 改ざん | **401** | `AUTH_UNAUTHENTICATED`                                                                      |
+| Cookie あり・失効 / 改ざん / メール未認証 | **401** | `AUTH_UNAUTHENTICATED`（Cookie は削除）                                                     |
 
 `AUTH_UNAUTHENTICATED` は **「Cookie が付いているのに無効」** のみ。初回訪問の未ログインは 200 + `user: null`。
 
@@ -104,11 +104,11 @@ HTTP 目安:
 
 1. `POST /api/auth/signin` で `email` / `password` を受け取る
 2. サーバーが Identity Toolkit REST で `idToken` を取得（`FIREBASE_WEB_API_KEY`）
-3. Admin SDK `verifyIdToken(idToken)` で UID を検証
+3. Admin SDK `verifyIdToken(idToken)` で UID を検証する。`email_verified` が true でなければここで終了し、Cookie は作らない
 4. Admin SDK `createSessionCookie(idToken, { expiresIn })` で session cookie 文字列を生成
 5. `Set-Cookie: __session=...` を返す
 
-**signup フロー（199-03）:** Admin SDK `createUser` + 確認メール送信。Cookie はセットしない。
+**signup フロー（199-03）:** Admin SDK `createUser` + 確認メール送信。Cookie はセットしない。メール未認証のアカウントが 24 時間を超えて残っているときは、同じアドレスでの再登録の前にそのアカウントを削除する。認証済みアカウントは削除しない。
 
 ### 認証エラーコード
 
@@ -119,6 +119,7 @@ HTTP 目安:
 | AUTH_INVALID_EMAIL        | auth/invalid-email                                                          |
 | AUTH_INVALID_CREDENTIAL   | auth/invalid-credential, user-not-found, wrong-password, verifyIdToken 失敗 |
 | AUTH_EMAIL_ALREADY_IN_USE | auth/email-already-in-use                                                   |
+| AUTH_EMAIL_NOT_VERIFIED   | auth/email-not-verified（確認前のサインイン。HTTP 403）                     |
 | AUTH_WEAK_PASSWORD        | auth/weak-password                                                          |
 | AUTH_USER_DISABLED        | auth/user-disabled                                                          |
 | AUTH_TOO_MANY_REQUESTS    | auth/too-many-requests                                                      |
@@ -130,7 +131,7 @@ HTTP 目安:
 
 ## 同期 API
 
-認可: `__session` から UID。他ユーザーの `users/{uid}` は参照不可。
+認可: `__session` から UID。`email_verified !== true` は `SYNC_UNAUTHENTICATED`。他ユーザーの `users/{uid}` は参照不可。
 
 | Method | Path                                    | 役割                                            |
 | ------ | --------------------------------------- | ----------------------------------------------- |

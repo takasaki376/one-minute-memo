@@ -16,6 +16,7 @@ import {
 } from "./authDiagnostics";
 import { AuthNotConfiguredError } from "./authErrors";
 import { AUTH_ERROR_CODES } from "./errorContract";
+import { deleteStaleUnverifiedUser } from "./unverifiedAccount";
 import {
   fetchIdTokenWithPassword,
   sendVerifyEmailOobCode,
@@ -141,6 +142,16 @@ export async function createAuthUser(
       requestId,
       diagnosticClass: "config.missing_env",
       missingEnvNames: listMissingFirebaseAdminEnvNames(),
+    });
+  }
+
+  try {
+    await deleteStaleUnverifiedUser(auth, email);
+  } catch (error) {
+    throw annotateAuthFailure(error, {
+      stage: "admin.delete_stale_unverified_user",
+      requestId,
+      diagnosticClass: classifyAdminAuthError(error),
     });
   }
 
