@@ -24,6 +24,21 @@ import {
 
 const ROLLBACK_DELETE_ATTEMPTS = 3;
 
+function emailAlreadyExistsError(): Error {
+  return Object.assign(new Error("email already exists"), {
+    code: "auth/email-already-exists",
+  });
+}
+
+function isInvalidCredential(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: unknown }).code === "auth/invalid-credential"
+  );
+}
+
 function rollbackFailedError(cause: unknown): Error {
   return Object.assign(
     new Error(
@@ -157,24 +172,31 @@ export async function createAuthUser(
   }
 
   if (existing?.emailVerified) {
-    throw annotateAuthFailure(
-      Object.assign(new Error("email already exists"), {
-        code: "auth/email-already-exists",
-      }),
-      {
-        stage: "admin.create_user",
-        requestId,
-        diagnosticClass: "auth.email_already_exists",
-      },
-    );
+    throw annotateAuthFailure(emailAlreadyExistsError(), {
+      stage: "admin.create_user",
+      requestId,
+      diagnosticClass: "auth.email_already_exists",
+    });
   }
 
   if (existing) {
-    await sendSignupVerificationEmail(
-      email,
-      password,
-      options?.fetchImpl ?? fetch,
-    );
+    try {
+      await sendSignupVerificationEmail(
+        email,
+        password,
+        options?.fetchImpl ?? fetch,
+      );
+    } catch (error) {
+      // パスワード不一致は「確認済み」と見分けが付かない応答にする。
+      if (isInvalidCredential(error)) {
+        throw annotateAuthFailure(emailAlreadyExistsError(), {
+          stage: "admin.create_user",
+          requestId,
+          diagnosticClass: "auth.email_already_exists",
+        });
+      }
+      throw error;
+    }
     return { uid: existing.uid };
   }
 

@@ -108,7 +108,7 @@ HTTP 目安:
 4. Admin SDK `createSessionCookie(idToken, { expiresIn })` で session cookie 文字列を生成
 5. `Set-Cookie: __session=...` を返す
 
-**signup フロー（199-03）:** Admin SDK `createUser` + 確認メール送信。Cookie はセットしない。同じアドレスの未認証アカウントが既にあるときは削除せず、パスワードが一致した場合だけ同じ UID に確認メールを再送する。認証済みのアドレスは `AUTH_EMAIL_ALREADY_IN_USE`。
+**signup フロー（199-03）:** Admin SDK `createUser` + 確認メール送信。Cookie はセットしない。同じアドレスの未認証アカウントが既にあるときは削除せず、パスワードが一致した場合だけ同じ UID に確認メールを再送する。パスワードが一致しないときと、認証済みのアドレスは、どちらも `AUTH_EMAIL_ALREADY_IN_USE` を返し、確認済みかどうかは区別しない。
 
 ### 認証エラーコード
 
