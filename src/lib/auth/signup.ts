@@ -16,12 +16,28 @@ import {
 } from "./authDiagnostics";
 import { AuthNotConfiguredError } from "./authErrors";
 import { AUTH_ERROR_CODES } from "./errorContract";
+import { findAuthUserByEmail } from "./unverifiedAccount";
 import {
   fetchIdTokenWithPassword,
   sendVerifyEmailOobCode,
 } from "./identityToolkit";
 
 const ROLLBACK_DELETE_ATTEMPTS = 3;
+
+function emailAlreadyExistsError(): Error {
+  return Object.assign(new Error("email already exists"), {
+    code: "auth/email-already-exists",
+  });
+}
+
+function isInvalidCredential(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: unknown }).code === "auth/invalid-credential"
+  );
+}
 
 function rollbackFailedError(cause: unknown): Error {
   return Object.assign(
@@ -142,6 +158,46 @@ export async function createAuthUser(
       diagnosticClass: "config.missing_env",
       missingEnvNames: listMissingFirebaseAdminEnvNames(),
     });
+  }
+
+  let existing;
+  try {
+    existing = await findAuthUserByEmail(auth, email);
+  } catch (error) {
+    throw annotateAuthFailure(error, {
+      stage: "admin.create_user",
+      requestId,
+      diagnosticClass: classifyAdminAuthError(error),
+    });
+  }
+
+  if (existing?.emailVerified) {
+    throw annotateAuthFailure(emailAlreadyExistsError(), {
+      stage: "admin.create_user",
+      requestId,
+      diagnosticClass: "auth.email_already_exists",
+    });
+  }
+
+  if (existing) {
+    try {
+      await sendSignupVerificationEmail(
+        email,
+        password,
+        options?.fetchImpl ?? fetch,
+      );
+    } catch (error) {
+      // パスワード不一致は「確認済み」と見分けが付かない応答にする。
+      if (isInvalidCredential(error)) {
+        throw annotateAuthFailure(emailAlreadyExistsError(), {
+          stage: "admin.create_user",
+          requestId,
+          diagnosticClass: "auth.email_already_exists",
+        });
+      }
+      throw error;
+    }
+    return { uid: existing.uid };
   }
 
   let user: { uid: string };

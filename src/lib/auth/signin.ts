@@ -9,10 +9,10 @@ import {
   classifyAdminAuthError,
   listMissingFirebaseAdminEnvNames,
 } from "./authDiagnostics";
-import { AuthNotConfiguredError } from "./authErrors";
+import { AuthNotConfiguredError, EmailNotVerifiedError } from "./authErrors";
 import { fetchIdTokenWithPassword } from "./identityToolkit";
 import { AUTH_SESSION_COOKIE } from "./sessionCookie";
-import { decodedIdTokenToSessionUser } from "./sessionUser";
+import { decodedIdTokenToSessionUser, isVerifiedEmail } from "./sessionUser";
 
 export type SignInSessionResult = {
   user: SessionUser;
@@ -67,6 +67,13 @@ export async function signInWithIdToken(
     throw annotateAuthFailure(error, {
       stage: "admin.verify_id_token",
       diagnosticClass: classifyAdminAuthError(error),
+    });
+  }
+
+  if (!isVerifiedEmail(decoded)) {
+    throw annotateAuthFailure(new EmailNotVerifiedError(), {
+      stage: "admin.verify_id_token",
+      diagnosticClass: "auth.email_not_verified",
     });
   }
 

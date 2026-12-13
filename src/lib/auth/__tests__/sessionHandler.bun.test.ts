@@ -68,6 +68,27 @@ describe("handleSessionGet", () => {
     expect(verifySessionCookie).toHaveBeenCalledWith("valid-session");
   });
 
+  it("clears the cookie when the session email is not verified", async () => {
+    const clearAuthCookie = mock(async () => undefined);
+    const response = await handleSessionGet({
+      getAuthCookie: mock(async () => "unverified-session"),
+      verifySessionCookie: mock(async () => ({
+        uid: "uid-1",
+        email: "alice@acme.example",
+        email_verified: false,
+      })),
+      clearAuthCookie,
+      isAuthConfigured: () => true,
+    });
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: AUTH_ERROR_CODES.UNAUTHENTICATED },
+    });
+    expect(clearAuthCookie).toHaveBeenCalled();
+  });
+
   it("returns 401 AUTH_UNAUTHENTICATED and clears cookie when invalid", async () => {
     const clearAuthCookie = mock(async () => undefined);
 
