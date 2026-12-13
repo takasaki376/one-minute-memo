@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectTextContrast } from "./helpers/contrast";
+import {
+  expectSettledFill,
+  expectSurfaceContrast,
+  expectTextContrast,
+} from "./helpers/contrast";
 import { resetE2eAppState } from "./helpers/reset";
 import { SESSION_UI_TIMEOUT } from "./helpers/session";
 
@@ -98,6 +102,55 @@ test.describe("ダークモードの文字コントラスト", () => {
         page.getByRole("heading", { name: "セッション一覧（デバッグ用）" }),
         "デバッグ一覧のタイトル",
       );
+    });
+
+    test(`${colorScheme} / 履歴カレンダーの選択日は周囲のカードから見分けられる`, async ({
+      page,
+    }) => {
+      await prepare(page, colorScheme, 390, 844);
+      const dayKey = await page.evaluate(async () => {
+        const createdAt = new Date().toISOString();
+        const date = new Date(createdAt);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open("one-minute-memo-db");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(["sessions", "memos"], "readwrite");
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.objectStore("sessions").put({
+            id: "sess-contrast",
+            startedAt: createdAt,
+            endedAt: createdAt,
+            themeIds: ["theme-contrast"],
+            memoCount: 1,
+          });
+          tx.objectStore("memos").put({
+            id: "memo-contrast",
+            sessionId: "sess-contrast",
+            themeId: "theme-contrast",
+            order: 1,
+            textContent: "コントラスト確認",
+            handwritingType: "none",
+            createdAt,
+            updatedAt: createdAt,
+          });
+        });
+        db.close();
+        return key;
+      });
+
+      await page.goto("/history");
+      const day = page.getByTestId(`history-cal-${dayKey}`);
+      await expect(day).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
+      await day.click();
+      await expect(day).toHaveAttribute("aria-pressed", "true");
+      await expectSettledFill(day);
+      await expectTextContrast(day, "履歴カレンダーの選択日");
+      await expectSurfaceContrast(day, "履歴カレンダーの選択日の塗り");
     });
 
     test(`${colorScheme} / 320 と 1440 でもトップと追加ダイアログが読める`, async ({

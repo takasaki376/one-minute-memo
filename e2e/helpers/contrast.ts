@@ -147,6 +147,110 @@ export async function readContrast(locator: Locator): Promise<ContrastReading> {
   }));
 }
 
+/**
+ * 色の切り替わりが終わるまで待つ。
+ * transition-colors の途中は塗りが透け、選択前の面と同じに見える。
+ */
+export async function expectSettledFill(locator: Locator): Promise<void> {
+  await expect
+    .poll(async () =>
+      locator.evaluate((element) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          return 0;
+        }
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = getComputedStyle(element).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return context.getImageData(0, 0, 1, 1).data[3] ?? 0;
+      }),
+    )
+    .toBe(255);
+}
+
+/** 操作の塗りと、その背後の面とのコントラスト。UI 部品の境界は 3:1 以上。 */
+export async function expectSurfaceContrast(
+  locator: Locator,
+  label: string,
+  minimum = 3,
+): Promise<number> {
+  const ratio = await locator.evaluate((element) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d");
+    const resolve = (value: string) => {
+      if (!context) {
+        return { r: 0, g: 0, b: 0, a: 1 };
+      }
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = "#000";
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const pixel = context.getImageData(0, 0, 1, 1).data;
+      return {
+        r: pixel[0] ?? 0,
+        g: pixel[1] ?? 0,
+        b: pixel[2] ?? 0,
+        a: (pixel[3] ?? 255) / 255,
+      };
+    };
+    const over = (
+      front: { r: number; g: number; b: number; a: number },
+      back: { r: number; g: number; b: number; a: number },
+    ) => {
+      const alpha = front.a + back.a * (1 - front.a);
+      if (alpha === 0) {
+        return { r: 0, g: 0, b: 0, a: 0 };
+      }
+      return {
+        r: (front.r * front.a + back.r * back.a * (1 - front.a)) / alpha,
+        g: (front.g * front.a + back.g * back.a * (1 - front.a)) / alpha,
+        b: (front.b * front.a + back.b * back.a * (1 - front.a)) / alpha,
+        a: alpha,
+      };
+    };
+    const channel = (value: number) => {
+      const scaled = value / 255;
+      return scaled <= 0.04045
+        ? scaled / 12.92
+        : ((scaled + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (color: { r: number; g: number; b: number }) =>
+      0.2126 * channel(color.r) +
+      0.7152 * channel(color.g) +
+      0.0722 * channel(color.b);
+    const fill = resolve(getComputedStyle(element).backgroundColor);
+    const layers: { r: number; g: number; b: number; a: number }[] = [];
+    let node = element.parentElement;
+    while (node) {
+      const parsed = resolve(getComputedStyle(node).backgroundColor);
+      if (parsed.a > 0) {
+        layers.push(parsed);
+      }
+      if (parsed.a >= 1) {
+        break;
+      }
+      node = node.parentElement;
+    }
+    let behind = layers.at(-1) ?? { r: 255, g: 255, b: 255, a: 1 };
+    for (let index = layers.length - 2; index >= 0; index -= 1) {
+      behind = over(layers[index], behind);
+    }
+    const painted = fill.a < 1 ? over(fill, behind) : fill;
+    const lighter = Math.max(luminance(painted), luminance(behind));
+    const darker = Math.min(luminance(painted), luminance(behind));
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+  expect(ratio, `${label}: 塗りと背景の比 ${ratio.toFixed(2)} < ${minimum}`).toBeGreaterThanOrEqual(
+    minimum,
+  );
+  return ratio;
+}
+
 export async function expectTextContrast(
   locator: Locator,
   label: string,

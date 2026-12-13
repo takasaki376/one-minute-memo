@@ -149,7 +149,7 @@ export function HistoryFilterCalendar({
               className={cc([
                 "flex min-h-[2.25rem] flex-col items-center justify-center gap-0.5 rounded-md text-sm transition-colors",
                 selected
-                  ? "bg-sky-700 text-white shadow-sm"
+                  ? "bg-sky-700 text-white shadow-sm dark:bg-sky-300 dark:text-slate-950"
                   : "text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700",
                 hasMemo &&
                   !selected &&
@@ -162,7 +162,7 @@ export function HistoryFilterCalendar({
                   "h-1 w-1 shrink-0 rounded-full",
                   hasMemo
                     ? selected
-                      ? "bg-white"
+                      ? "bg-white dark:bg-slate-950"
                       : "bg-sky-700 dark:bg-sky-400"
                     : "bg-transparent",
                 ])}
