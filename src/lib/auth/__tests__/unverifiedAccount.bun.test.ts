@@ -1,88 +1,51 @@
 import { describe, expect, it, mock } from "bun:test";
 
-import {
-  UNVERIFIED_ACCOUNT_TTL_MS,
-  deleteStaleUnverifiedUser,
-} from "../unverifiedAccount";
+import { findAuthUserByEmail } from "../unverifiedAccount";
 
-const NOW = Date.parse("2026-12-13T00:00:00.000Z");
-
-describe("deleteStaleUnverifiedUser", () => {
-  it("deletes an unverified account older than the hold period", async () => {
+describe("findAuthUserByEmail", () => {
+  it("returns the existing user without deleting the account", async () => {
     const deleteUser = mock(async () => undefined);
-    await deleteStaleUnverifiedUser(
+    const found = await findAuthUserByEmail(
       {
         getUserByEmail: async () => ({
-          uid: "old-uid",
+          uid: "existing-uid",
           emailVerified: false,
-          metadata: {
-            creationTime: new Date(NOW - UNVERIFIED_ACCOUNT_TTL_MS - 1).toISOString(),
-          },
         }),
-        deleteUser,
       },
-      "alice@acme.example",
-      NOW,
+      "owner@example.com",
     );
 
-    expect(deleteUser).toHaveBeenCalledWith("old-uid");
-  });
-
-  it("keeps an unverified account inside the hold period", async () => {
-    const deleteUser = mock(async () => undefined);
-    await deleteStaleUnverifiedUser(
-      {
-        getUserByEmail: async () => ({
-          uid: "fresh-uid",
-          emailVerified: false,
-          metadata: {
-            creationTime: new Date(NOW - UNVERIFIED_ACCOUNT_TTL_MS + 1).toISOString(),
-          },
-        }),
-        deleteUser,
-      },
-      "alice@acme.example",
-      NOW,
-    );
-
+    expect(found).toEqual({ uid: "existing-uid", emailVerified: false });
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  it("keeps a verified account even after the hold period", async () => {
-    const deleteUser = mock(async () => undefined);
-    await deleteStaleUnverifiedUser(
-      {
-        getUserByEmail: async () => ({
-          uid: "verified-uid",
-          emailVerified: true,
-          metadata: {
-            creationTime: new Date(NOW - UNVERIFIED_ACCOUNT_TTL_MS - 1).toISOString(),
-          },
-        }),
-        deleteUser,
-      },
-      "alice@acme.example",
-      NOW,
-    );
-
-    expect(deleteUser).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the email is not registered", async () => {
-    const deleteUser = mock(async () => undefined);
-    await deleteStaleUnverifiedUser(
+  it("returns null when the email is not registered", async () => {
+    const found = await findAuthUserByEmail(
       {
         getUserByEmail: async () => {
           throw Object.assign(new Error("not found"), {
             code: "auth/user-not-found",
           });
         },
-        deleteUser,
       },
-      "alice@acme.example",
-      NOW,
+      "owner@example.com",
     );
 
-    expect(deleteUser).not.toHaveBeenCalled();
+    expect(found).toBeNull();
+  });
+
+  it("rethrows lookup failures other than user-not-found", async () => {
+    await expect(
+      findAuthUserByEmail(
+        {
+          getUserByEmail: async () => {
+            throw Object.assign(new Error("unavailable"), {
+              code: "auth/internal-error",
+            });
+          },
+        },
+        "owner@example.com",
+      ),
+    ).rejects.toMatchObject({ code: "auth/internal-error" });
   });
 });

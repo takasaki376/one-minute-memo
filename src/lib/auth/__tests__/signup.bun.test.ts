@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 
+import type { MemoRecord } from "@/types/memo";
+
+import { handleSyncPull } from "@/lib/sync/syncHandlers";
+import type { SyncStore } from "@/lib/sync/syncExecute";
+
 import { AuthNotConfiguredError } from "../authErrors";
 
 const createUser = mock(
@@ -137,53 +142,140 @@ describe("createAuthUser", () => {
     expect(deleteUser).toHaveBeenCalledWith("uid-1");
   });
 
-  it("replaces an unverified account after the hold period", async () => {
+  it("resends verification for the same unverified uid and does not delete it", async () => {
     getUserByEmail.mockImplementation(async () => ({
-      uid: "old-uid",
+      uid: "existing-uid",
       emailVerified: false,
-      metadata: {
-        creationTime: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
-      },
+      metadata: { creationTime: "2026-01-01T00:00:00.000Z" },
     }));
-
-    await expect(
-      createAuthUser("owner@example.com", "secret1", {
-        fetchImpl: mock(async (input: RequestInfo | URL) => {
-          const url = String(input);
-          if (url.includes("signInWithPassword")) {
-            return new Response(JSON.stringify({ idToken: "id-token-1" }), {
-              status: 200,
-            });
-          }
-          return new Response("{}", { status: 200 });
-        }) as unknown as typeof fetch,
-      }),
-    ).resolves.toEqual({ uid: "uid-1" });
-
-    expect(deleteUser).toHaveBeenCalledWith("old-uid");
-    expect(createUser).toHaveBeenCalled();
-  });
-
-  it("keeps a recent unverified account so signup still reports it is taken", async () => {
-    getUserByEmail.mockImplementation(async () => ({
-      uid: "fresh-uid",
-      emailVerified: false,
-      metadata: { creationTime: new Date().toISOString() },
-    }));
-    createUser.mockImplementationOnce(async () => {
-      throw Object.assign(new Error("already exists"), {
-        code: "auth/email-already-exists",
-      });
+    const calls: string[] = [];
+    const fetchImpl = mock(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("signInWithPassword")) {
+        return new Response(JSON.stringify({ idToken: "existing-token" }), {
+          status: 200,
+        });
+      }
+      return new Response("{}", { status: 200 });
     });
 
     await expect(
       createAuthUser("owner@example.com", "secret1", {
-        fetchImpl: mock(
-          async () => new Response("{}", { status: 200 }),
-        ) as unknown as typeof fetch,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    ).resolves.toEqual({ uid: "existing-uid" });
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(calls.some((url) => url.includes("signInWithPassword"))).toBe(true);
+    expect(calls.some((url) => url.includes("sendOobCode"))).toBe(true);
+  });
+
+  it("keeps cloud memos readable for the same uid after the verification email is resent", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "existing-uid",
+      emailVerified: false,
+      metadata: { creationTime: "2026-01-01T00:00:00.000Z" },
+    }));
+    const fetchImpl = mock(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("signInWithPassword")) {
+        return new Response(JSON.stringify({ idToken: "existing-token" }), {
+          status: 200,
+        });
+      }
+      return new Response("{}", { status: 200 });
+    });
+
+    const created = await createAuthUser("owner@example.com", "secret1", {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const memo: MemoRecord = {
+      id: "memo-1",
+      sessionId: "sess-1",
+      themeId: "theme-0001",
+      order: 1,
+      textContent: "端末Aで同期したメモ",
+      handwritingType: "none",
+      createdAt: "2026-03-01T00:00:00.000Z",
+      updatedAt: "2026-03-01T00:00:01.000Z",
+    };
+    const store: SyncStore = {
+      async load(uid: string) {
+        expect(uid).toBe(created.uid);
+        return {
+          memos: new Map([[memo.id, memo]]),
+          sessions: new Map(),
+          themes: new Map(),
+          themeSettings: new Map(),
+        };
+      },
+      async writeUpload() {
+        throw new Error("upload is not part of this restore");
+      },
+      async getLastSyncedAt() {
+        return "2026-03-02T00:00:00.000Z";
+      },
+      async setLastSyncedAt() {
+        return undefined;
+      },
+    };
+
+    const response = await handleSyncPull(
+      created.uid,
+      { memos: [], sessions: [], themes: [], themeSettings: [] },
+      store,
+    );
+
+    expect(response.status).toBe(200);
+    const json = (await response.json()) as {
+      data: { memos: MemoRecord[] };
+    };
+    expect(json.data.memos).toEqual([memo]);
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("does not delete an unverified account when the password does not match", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "existing-uid",
+      emailVerified: false,
+      metadata: { creationTime: "2026-01-01T00:00:00.000Z" },
+    }));
+    const fetchImpl = mock(async () => {
+      return new Response(
+        JSON.stringify({ error: { message: "INVALID_PASSWORD" } }),
+        { status: 400 },
+      );
+    });
+
+    await expect(
+      createAuthUser("owner@example.com", "wrong-password", {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: "auth/invalid-credential" });
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("does not delete a verified account when the email is already registered", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "verified-uid",
+      emailVerified: true,
+      metadata: { creationTime: "2026-01-01T00:00:00.000Z" },
+    }));
+    const fetchImpl = mock(async () => {
+      throw new Error("password check should not run");
+    });
+
+    await expect(
+      createAuthUser("owner@example.com", "secret1", {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
     ).rejects.toMatchObject({ code: "auth/email-already-exists" });
 
+    expect(createUser).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
   });
 

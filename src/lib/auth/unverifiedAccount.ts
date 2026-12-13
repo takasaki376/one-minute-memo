@@ -1,19 +1,12 @@
 import "server-only";
 
-/** 確認メールを放置したアカウントを、本当の持ち主が登録し直せるまでの時間。 */
-export const UNVERIFIED_ACCOUNT_TTL_MS = 24 * 60 * 60 * 1000;
-
-export type UnverifiedAccountRecord = {
+export type AuthUserRecord = {
   uid: string;
   emailVerified: boolean;
-  metadata: {
-    creationTime?: string;
-  };
 };
 
-export type UnverifiedAccountAuth = {
-  getUserByEmail: (email: string) => Promise<UnverifiedAccountRecord>;
-  deleteUser: (uid: string) => Promise<void>;
+export type AuthUserLookup = {
+  getUserByEmail: (email: string) => Promise<AuthUserRecord>;
 };
 
 function isUserNotFound(error: unknown): boolean {
@@ -25,36 +18,17 @@ function isUserNotFound(error: unknown): boolean {
   );
 }
 
-/**
- * メール未認証のまま TTL を超えたアカウントを削除する。
- * 認証済みアカウントと、まだ期限内の未認証アカウントは残す。
- */
-export async function deleteStaleUnverifiedUser(
-  auth: UnverifiedAccountAuth,
+/** 登録済みならそのユーザーを返す。未登録なら null。アカウントは削除しない。 */
+export async function findAuthUserByEmail(
+  auth: AuthUserLookup,
   email: string,
-  now = Date.now(),
-): Promise<void> {
-  let existing: UnverifiedAccountRecord;
+): Promise<AuthUserRecord | null> {
   try {
-    existing = await auth.getUserByEmail(email);
+    return await auth.getUserByEmail(email);
   } catch (error) {
     if (isUserNotFound(error)) {
-      return;
+      return null;
     }
     throw error;
   }
-
-  if (existing.emailVerified) {
-    return;
-  }
-
-  const createdAt = Date.parse(existing.metadata.creationTime ?? "");
-  if (!Number.isFinite(createdAt)) {
-    return;
-  }
-  if (now - createdAt < UNVERIFIED_ACCOUNT_TTL_MS) {
-    return;
-  }
-
-  await auth.deleteUser(existing.uid);
 }
