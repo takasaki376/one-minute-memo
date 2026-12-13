@@ -16,7 +16,7 @@ import {
 } from "./authDiagnostics";
 import { AuthNotConfiguredError } from "./authErrors";
 import { AUTH_ERROR_CODES } from "./errorContract";
-import { deleteStaleUnverifiedUser } from "./unverifiedAccount";
+import { findAuthUserByEmail } from "./unverifiedAccount";
 import {
   fetchIdTokenWithPassword,
   sendVerifyEmailOobCode,
@@ -145,14 +145,37 @@ export async function createAuthUser(
     });
   }
 
+  let existing;
   try {
-    await deleteStaleUnverifiedUser(auth, email);
+    existing = await findAuthUserByEmail(auth, email);
   } catch (error) {
     throw annotateAuthFailure(error, {
-      stage: "admin.delete_stale_unverified_user",
+      stage: "admin.create_user",
       requestId,
       diagnosticClass: classifyAdminAuthError(error),
     });
+  }
+
+  if (existing?.emailVerified) {
+    throw annotateAuthFailure(
+      Object.assign(new Error("email already exists"), {
+        code: "auth/email-already-exists",
+      }),
+      {
+        stage: "admin.create_user",
+        requestId,
+        diagnosticClass: "auth.email_already_exists",
+      },
+    );
+  }
+
+  if (existing) {
+    await sendSignupVerificationEmail(
+      email,
+      password,
+      options?.fetchImpl ?? fetch,
+    );
+    return { uid: existing.uid };
   }
 
   let user: { uid: string };

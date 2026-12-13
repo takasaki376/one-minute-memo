@@ -159,6 +159,11 @@ export function AuthModal({
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               6文字以上
             </p>
+            {mode === "signup" ? (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                確認メールが届かないときは、同じメールアドレスとパスワードでもう一度作成すると再送されます。
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">

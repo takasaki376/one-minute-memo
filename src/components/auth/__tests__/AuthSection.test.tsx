@@ -73,6 +73,29 @@ describe("AuthSection", () => {
     expect(screen.getByTestId("auth-open-signup")).toBeInTheDocument();
   });
 
+  it("explains that signup again resends the verification email", async () => {
+    mockUseAuth.mockReturnValue({
+      user: null,
+      isLoading: false,
+      isConfigured: true,
+      sessionError: null,
+      refreshSession: vi.fn(),
+      signIn: vi.fn(),
+      signUp: vi.fn(),
+      signOut: vi.fn(),
+    });
+
+    const user = userEvent.setup();
+    render(<AuthSection />);
+    await user.click(screen.getByTestId("auth-open-signup"));
+
+    expect(
+      screen.getByText(
+        "確認メールが届かないときは、同じメールアドレスとパスワードでもう一度作成すると再送されます。",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows user email and logout when logged in", async () => {
     const mockSignOut = vi.fn().mockResolvedValue(undefined);
     mockUseAuth.mockReturnValue({
