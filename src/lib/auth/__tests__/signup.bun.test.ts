@@ -253,9 +253,31 @@ describe("createAuthUser", () => {
       createAuthUser("owner@example.com", "wrong-password", {
         fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
-    ).rejects.toMatchObject({ code: "auth/invalid-credential" });
+    ).rejects.toMatchObject({ code: "auth/email-already-exists" });
 
     expect(createUser).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps a resend failure that is not a wrong password", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "existing-uid",
+      emailVerified: false,
+      metadata: { creationTime: "2026-01-01T00:00:00.000Z" },
+    }));
+    const fetchImpl = mock(async () => {
+      return new Response(
+        JSON.stringify({ error: { message: "TOO_MANY_ATTEMPTS_TRY_LATER" } }),
+        { status: 400 },
+      );
+    });
+
+    await expect(
+      createAuthUser("owner@example.com", "secret1", {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: "auth/too-many-requests" });
+
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
