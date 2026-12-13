@@ -80,7 +80,7 @@ export function TextEditor({
     "leading-relaxed",
     "text-slate-900",
     "shadow-sm",
-    "placeholder:text-slate-400",
+    "placeholder:text-slate-500",
     "focus-visible:outline-none",
     "focus-visible:ring-2",
     "focus-visible:ring-blue-500",

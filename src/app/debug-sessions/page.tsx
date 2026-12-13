@@ -56,7 +56,7 @@ export default function DebugSessionsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {sessions.length} 件のセッションが見つかりました
           </p>
           <div className="space-y-2">
@@ -91,7 +91,7 @@ export default function DebugSessionsPage() {
                     </Link>
                   </div>
                   <div className="mt-2">
-                    <p className="text-xs text-slate-400 font-mono break-all">
+                    <p className="text-xs text-slate-600 font-mono break-all">
                       URL: {url}
                     </p>
                   </div>
@@ -102,8 +102,8 @@ export default function DebugSessionsPage() {
         </div>
       )}
       
-      <div className="mt-8 pt-8 border-t border-slate-200">
-        <Link href="/" className="text-blue-600 hover:underline">
+      <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-700">
+        <Link href="/" className="text-blue-600 hover:underline dark:text-blue-400">
           ← トップに戻る
         </Link>
       </div>

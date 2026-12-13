@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { AuthModal, type AuthModalMode } from "@/components/auth/AuthModal";
-import { Button } from "@/components/ui/Button";
+import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 
 export function HeaderAuthControl() {
@@ -33,7 +33,7 @@ export function HeaderAuthControl() {
         type="button"
         variant="ghost"
         size="sm"
-        className="!px-2 !py-1"
+        className={`!px-2 !py-1 ${GHOST_ON_DARK_CLASS}`}
         onClick={() => {
           setModalMode("login");
           setModalOpen(true);

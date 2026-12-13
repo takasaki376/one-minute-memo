@@ -268,7 +268,7 @@ export default function SessionPage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-xl font-semibold">セッションを開始できません</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           テーマの読み込み中にエラーが発生しました。
         </p>
         <div className="mt-6">
@@ -284,7 +284,7 @@ export default function SessionPage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-xl font-semibold">セッションを準備中...</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           テーマを読み込んでいます。
         </p>
       </main>
@@ -295,7 +295,7 @@ export default function SessionPage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-xl font-semibold">セッションを開始できません</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           有効なテーマが存在しないか、読み込み時にエラーが発生しました。
         </p>
         <div className="mt-6">
@@ -406,7 +406,7 @@ export default function SessionPage() {
               {effectiveViewMode === "split" && (
                 <div className="flex shrink-0 items-center gap-1 md:gap-2">
                   <p
-                    className="mr-1 hidden text-xs text-slate-400 md:block"
+                    className="mr-1 hidden text-xs text-slate-600 md:block"
                     aria-live="polite"
                   >
                     {isRunning ? "入力中…" : "一時停止中"}
