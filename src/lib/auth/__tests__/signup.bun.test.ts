@@ -6,12 +6,25 @@ const createUser = mock(
   async (_input: { email: string; password: string }) => ({ uid: "uid-1" }),
 );
 const deleteUser = mock(async (_uid: string) => undefined);
+const getUserByEmail = mock(
+  async (
+    _email: string,
+  ): Promise<{
+    uid: string;
+    emailVerified: boolean;
+    metadata: { creationTime: string };
+  }> => {
+    throw Object.assign(new Error("not found"), { code: "auth/user-not-found" });
+  },
+);
 
 mock.module("@/lib/firebase/admin", () => ({
   getFirebaseAdminAuth: () => ({
     createUser,
     deleteUser,
+    getUserByEmail,
   }),
+  getFirebaseAdminApp: () => null,
 }));
 
 const { createAuthUser, sendSignupVerificationEmail } = await import(
@@ -72,8 +85,14 @@ describe("createAuthUser", () => {
   beforeEach(() => {
     createUser.mockReset();
     deleteUser.mockReset();
+    getUserByEmail.mockReset();
     createUser.mockImplementation(async () => ({ uid: "uid-1" }));
     deleteUser.mockImplementation(async () => undefined);
+    getUserByEmail.mockImplementation(async () => {
+      throw Object.assign(new Error("not found"), {
+        code: "auth/user-not-found",
+      });
+    });
     process.env.FIREBASE_WEB_API_KEY = "test-api-key";
   });
 
@@ -116,6 +135,56 @@ describe("createAuthUser", () => {
     ).rejects.toMatchObject({ code: "auth/too-many-requests" });
 
     expect(deleteUser).toHaveBeenCalledWith("uid-1");
+  });
+
+  it("replaces an unverified account after the hold period", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "old-uid",
+      emailVerified: false,
+      metadata: {
+        creationTime: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      },
+    }));
+
+    await expect(
+      createAuthUser("owner@example.com", "secret1", {
+        fetchImpl: mock(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes("signInWithPassword")) {
+            return new Response(JSON.stringify({ idToken: "id-token-1" }), {
+              status: 200,
+            });
+          }
+          return new Response("{}", { status: 200 });
+        }) as unknown as typeof fetch,
+      }),
+    ).resolves.toEqual({ uid: "uid-1" });
+
+    expect(deleteUser).toHaveBeenCalledWith("old-uid");
+    expect(createUser).toHaveBeenCalled();
+  });
+
+  it("keeps a recent unverified account so signup still reports it is taken", async () => {
+    getUserByEmail.mockImplementation(async () => ({
+      uid: "fresh-uid",
+      emailVerified: false,
+      metadata: { creationTime: new Date().toISOString() },
+    }));
+    createUser.mockImplementationOnce(async () => {
+      throw Object.assign(new Error("already exists"), {
+        code: "auth/email-already-exists",
+      });
+    });
+
+    await expect(
+      createAuthUser("owner@example.com", "secret1", {
+        fetchImpl: mock(
+          async () => new Response("{}", { status: 200 }),
+        ) as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: "auth/email-already-exists" });
+
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it("maps Admin email-already-exists from createUser", async () => {

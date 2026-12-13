@@ -6,6 +6,11 @@ export type DecodedIdTokenLike = {
   email_verified?: boolean;
 };
 
+/** 同期とセッションは、メール確認が済んだトークンだけを受け入れる。 */
+export function isVerifiedEmail(decoded: DecodedIdTokenLike): boolean {
+  return decoded.email_verified === true;
+}
+
 export function decodedIdTokenToSessionUser(
   decoded: DecodedIdTokenLike,
 ): SessionUser {

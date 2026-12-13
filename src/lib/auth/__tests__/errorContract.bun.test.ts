@@ -35,6 +35,9 @@ describe("toAuthErrorCode", () => {
     expect(toAuthErrorCode("auth/email-already-exists")).toBe(
       AUTH_ERROR_CODES.EMAIL_ALREADY_IN_USE,
     );
+    expect(toAuthErrorCode("auth/email-not-verified")).toBe(
+      AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
+    );
   });
 
   it("maps session cookie errors to AUTH_UNAUTHENTICATED and falls back to AUTH_INTERNAL", () => {

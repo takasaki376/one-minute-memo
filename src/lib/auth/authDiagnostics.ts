@@ -18,6 +18,7 @@ export type AuthDiagnosticStage =
   | "admin.verify_id_token"
   | "admin.create_session_cookie"
   | "admin.create_user"
+  | "admin.delete_stale_unverified_user"
   | "admin.rollback_delete_user"
   | "admin.verify_session_cookie"
   | "cookie.set"
