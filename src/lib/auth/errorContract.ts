@@ -2,6 +2,7 @@ export const AUTH_ERROR_CODES = {
   INVALID_EMAIL: "AUTH_INVALID_EMAIL",
   INVALID_CREDENTIAL: "AUTH_INVALID_CREDENTIAL",
   EMAIL_ALREADY_IN_USE: "AUTH_EMAIL_ALREADY_IN_USE",
+  EMAIL_NOT_VERIFIED: "AUTH_EMAIL_NOT_VERIFIED",
   WEAK_PASSWORD: "AUTH_WEAK_PASSWORD",
   USER_DISABLED: "AUTH_USER_DISABLED",
   TOO_MANY_REQUESTS: "AUTH_TOO_MANY_REQUESTS",
@@ -20,6 +21,8 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   AUTH_INVALID_CREDENTIAL:
     "メールアドレスまたはパスワードが正しくありません",
   AUTH_EMAIL_ALREADY_IN_USE: "このメールアドレスは既に登録されています",
+  AUTH_EMAIL_NOT_VERIFIED:
+    "確認メールのリンクから認証を完了してください",
   AUTH_WEAK_PASSWORD: "パスワードは6文字以上で入力してください",
   AUTH_USER_DISABLED: "このアカウントは無効化されています",
   AUTH_TOO_MANY_REQUESTS:
@@ -44,6 +47,7 @@ const FIREBASE_AUTH_CODE_MAP: Record<string, AuthErrorCode> = {
   "auth/email-already-in-use": AUTH_ERROR_CODES.EMAIL_ALREADY_IN_USE,
   // Firebase Admin createUser uses email-already-exists (Client SDK uses email-already-in-use)
   "auth/email-already-exists": AUTH_ERROR_CODES.EMAIL_ALREADY_IN_USE,
+  "auth/email-not-verified": AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
   "auth/weak-password": AUTH_ERROR_CODES.WEAK_PASSWORD,
   "auth/too-many-requests": AUTH_ERROR_CODES.TOO_MANY_REQUESTS,
   "auth/network-request-failed": AUTH_ERROR_CODES.NETWORK,

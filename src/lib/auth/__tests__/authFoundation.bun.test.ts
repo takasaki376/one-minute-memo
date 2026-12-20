@@ -72,6 +72,10 @@ describe("authErrorHttpStatus", () => {
     expect(authErrorHttpStatus(AUTH_ERROR_CODES.INVALID_CREDENTIAL)).toBe(401);
   });
 
+  it("returns 403 when the email is not verified", () => {
+    expect(authErrorHttpStatus(AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED)).toBe(403);
+  });
+
   it("returns 500 for not configured", () => {
     expect(authErrorHttpStatus(AUTH_ERROR_CODES.NOT_CONFIGURED)).toBe(500);
   });

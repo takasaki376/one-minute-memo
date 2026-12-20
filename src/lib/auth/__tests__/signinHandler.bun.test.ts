@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 
+import { EmailNotVerifiedError } from "../authErrors";
 import { AUTH_ERROR_CODES } from "../errorContract";
 import { AUTH_SESSION_COOKIE } from "../sessionCookie";
 import { handleSigninPost } from "../signinHandler";
@@ -130,5 +131,35 @@ describe("handleSigninPost", () => {
         message: expect.any(String),
       },
     });
+  });
+
+  it("rejects sign-in when the email is not verified and does not set a cookie", async () => {
+    const setAuthCookie = mock(async () => undefined);
+    const response = await handleSigninPost(
+      new Request("http://localhost/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "alice@acme.example",
+          password: "password123",
+        }),
+      }),
+      {
+        signInWithPassword: mock(async () => {
+          throw new EmailNotVerifiedError();
+        }),
+        setAuthCookie,
+      },
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({
+      success: false,
+      error: {
+        code: AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
+        message: "確認メールのリンクから認証を完了してください",
+      },
+    });
+    expect(setAuthCookie).not.toHaveBeenCalled();
   });
 });

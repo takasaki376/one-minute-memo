@@ -18,9 +18,10 @@ import {
   AUTH_ERROR_CODES,
   authErrorMessage,
 } from "./errorContract";
-import { AuthNotConfiguredError } from "./authErrors";
+import { AuthNotConfiguredError, EmailNotVerifiedError } from "./authErrors";
 import {
   decodedIdTokenToSessionUser,
+  isVerifiedEmail,
   type DecodedIdTokenLike,
 } from "./sessionUser";
 
@@ -76,6 +77,9 @@ export async function handleSessionGet(
 
   try {
     const decoded = await deps.verifySessionCookie(sessionCookie);
+    if (!isVerifiedEmail(decoded)) {
+      throw new EmailNotVerifiedError();
+    }
     const user: SessionUser = decodedIdTokenToSessionUser(decoded);
     const data: AuthSessionData = { user, configured: true };
     return NextResponse.json(ok(data), { status: 200 });
