@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { Button, GHOST_ON_DARK_CLASS } from "@/components/ui/Button";
 import {
@@ -21,6 +27,11 @@ export interface AuthModalProps {
   onSignUp: (email: string, password: string) => Promise<void>;
 }
 
+type AuthCredentials = {
+  email: string;
+  password: string;
+};
+
 export function AuthModal({
   open,
   mode,
@@ -35,16 +46,29 @@ export function AuthModal({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [pendingCredentials, setPendingCredentials] =
+    useState<AuthCredentials | null>(null);
+  const requestIdRef = useRef(0);
+
+  const invalidateInFlightRequests = useCallback(() => {
+    requestIdRef.current += 1;
+  }, []);
+
+  const clearPendingVerification = useCallback(() => {
+    setPendingVerification(false);
+    setPendingCredentials(null);
+  }, []);
 
   const handleClose = useCallback(() => {
+    invalidateInFlightRequests();
     setEmail("");
     setPassword("");
     setError(null);
     setSuccessMessage(null);
     setIsSubmitting(false);
-    setPendingVerification(false);
+    clearPendingVerification();
     onClose();
-  }, [onClose]);
+  }, [clearPendingVerification, invalidateInFlightRequests, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,56 +92,103 @@ export function AuthModal({
       ? "ログイン"
       : "サインアップ";
   const submitLabel = mode === "login" ? "ログイン" : "アカウント作成";
+  const verificationEmail = pendingCredentials?.email ?? email;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const submitted = { email, password };
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setError(null);
     setSuccessMessage(null);
     setIsSubmitting(true);
 
     try {
       if (mode === "login") {
-        await onSignIn(email, password);
+        await onSignIn(submitted.email, submitted.password);
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
         handleClose();
         return;
       }
 
-      await onSignUp(email, password);
+      await onSignUp(submitted.email, submitted.password);
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       setSuccessMessage(AUTH_SIGNUP_SUCCESS_MESSAGE);
       setPassword("");
       onModeChange("login");
     } catch (err) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       if (mode === "login" && isEmailNotVerifiedError(err)) {
+        setPendingCredentials(submitted);
+        setEmail(submitted.email);
+        setPassword(submitted.password);
         setPendingVerification(true);
         setError(null);
         return;
       }
       setError(toAuthErrorMessage(err));
     } finally {
-      setIsSubmitting(false);
+      if (requestId === requestIdRef.current) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   const handleResendVerification = async () => {
+    if (!pendingCredentials) {
+      return;
+    }
+
+    const credentials = pendingCredentials;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setError(null);
     setSuccessMessage(null);
     setIsSubmitting(true);
 
     try {
-      await onSignUp(email, password);
+      await onSignUp(credentials.email, credentials.password);
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       setSuccessMessage(AUTH_VERIFICATION_RESENT_MESSAGE);
     } catch (err) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       setError(toAuthErrorMessage(err));
     } finally {
-      setIsSubmitting(false);
+      if (requestId === requestIdRef.current) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   const handleBackToLogin = () => {
-    setPendingVerification(false);
+    invalidateInFlightRequests();
+    if (pendingCredentials) {
+      setEmail(pendingCredentials.email);
+      setPassword(pendingCredentials.password);
+    }
+    clearPendingVerification();
     setError(null);
     setSuccessMessage(null);
+    setIsSubmitting(false);
     onModeChange("login");
+  };
+
+  const handleModeSwitch = () => {
+    invalidateInFlightRequests();
+    setError(null);
+    setSuccessMessage(null);
+    setIsSubmitting(false);
+    onModeChange(mode === "login" ? "signup" : "login");
   };
 
   return (
@@ -159,7 +230,7 @@ export function AuthModal({
             <p className="text-sm text-slate-700 dark:text-slate-300">
               確認メールのリンクから認証を完了してください。対象のメールアドレスは{" "}
               <span className="font-medium text-slate-900 dark:text-slate-100">
-                {email}
+                {verificationEmail}
               </span>{" "}
               です。
             </p>
@@ -222,9 +293,10 @@ export function AuthModal({
                 type="email"
                 autoComplete="email"
                 required
+                disabled={isSubmitting}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:disabled:bg-slate-900"
               />
             </div>
 
@@ -241,9 +313,10 @@ export function AuthModal({
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
                 minLength={6}
+                disabled={isSubmitting}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:disabled:bg-slate-900"
               />
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 6文字以上
@@ -259,11 +332,7 @@ export function AuthModal({
               <button
                 type="button"
                 className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400"
-                onClick={() => {
-                  setError(null);
-                  setSuccessMessage(null);
-                  onModeChange(mode === "login" ? "signup" : "login");
-                }}
+                onClick={handleModeSwitch}
               >
                 {mode === "login"
                   ? "アカウントを作成する"
