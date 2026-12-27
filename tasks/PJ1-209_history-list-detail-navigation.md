@@ -36,6 +36,19 @@ _履歴一覧からセッション詳細への遷移追加_
 
 ---
 
+## 4. 実施結果
+
+1. {{src/app/history/page.tsx}} から各 {{SessionCard}} に {{`/history/${session.id}`}} を渡し、一覧カードに「詳細を見る」を表示した。リンクのアクセシブルな名前は {{詳細を見る（開始日時 開始）}} とし、対象セッションを判別できるようにした。
+2. 日付・テーマの絞り込み、新しい順の並び、カード内メモ表示、詳細画面、詳細から一覧へ戻る導線は既存のまま維持した。
+3. 実行したコマンドと結果:
+   - `mise exec -- bun run test:vitest -- src/app/history/__tests__/HistoryPage.test.tsx src/components/history/__tests__/SessionCard.test.tsx src/app/history/[id]/__tests__/page.test.tsx` → 3 ファイル・22 件成功
+   - `PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" mise exec -- bun run test:e2e -- e2e/history.spec.ts` → 5 件成功
+   - `mise exec -- bun run lint` → エラー 0、既存警告 11
+   - `mise exec -- bun run typecheck` → 成功
+4. ブラウザで {{/history}} の「詳細を見る」から {{/history/[id]}} へ移動し、選択したセッションの開始日時とメモが表示されること、{{履歴一覧に戻る}} で一覧へ戻れること、テーマ絞り込み後も表示中カードのリンク先が一致することを確認した。
+
+---
+
 ## ✅ 完了条件（DoD）
 
 - 履歴一覧の各セッションカードから、そのセッションの {{/history/[id]}} を開ける。
