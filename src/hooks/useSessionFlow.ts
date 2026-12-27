@@ -27,9 +27,16 @@ export interface UseSessionFlowOptions {
 export interface UseSessionFlowResult {
   sessionId: string | null;
   memoCount: number;
+  isSaving: boolean;
+  saveError: string | null;
   handleThemeFinished: (options?: { triggeredByUser?: boolean }) => Promise<void>;
   handleThemeFinishedAuto: () => Promise<void>;
 }
+
+const SAVE_ERROR_MESSAGE =
+  "メモの保存に失敗しました。入力内容はそのまま残しています。再試行してください。";
+const COMPLETE_ERROR_MESSAGE =
+  "セッションの完了処理に失敗しました。再試行してください。";
 
 /**
  * セッション中のメモ保存・テーマ進行・完了処理を担うフック
@@ -52,8 +59,11 @@ export function useSessionFlow(
 
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [memoCount, setMemoCount] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const savingRef = useRef(false);
   const sessionIdRef = useRef<string | null>(null);
+  const savedIndexesRef = useRef(new Set<number>());
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
@@ -118,7 +128,7 @@ export function useSessionFlow(
         return currentSessionId;
       } catch (e) {
         console.error("Failed to save memo", e);
-        return currentSessionId;
+        return null;
       }
     },
     [themes, text, handwritingDataUrl],
@@ -126,23 +136,17 @@ export function useSessionFlow(
 
   const completeSessionFlow = useCallback(
     async (completedSessionId: string) => {
-      try {
-        const actualMemos = await getMemosBySession(completedSessionId);
-        const actualMemoCount = actualMemos.length;
-        await completeSession(completedSessionId, actualMemoCount);
-        if (process.env.NODE_ENV === "development") {
-          console.log("セッションを完了しました:", {
-            sessionId: completedSessionId,
-            actualMemoCount,
-          });
-        }
-      } catch (e) {
-        console.error("Failed to complete session", e);
+      const actualMemos = await getMemosBySession(completedSessionId);
+      const actualMemoCount = actualMemos.length;
+      await completeSession(completedSessionId, actualMemoCount);
+      if (process.env.NODE_ENV === "development") {
+        console.log("セッションを完了しました:", {
+          sessionId: completedSessionId,
+          actualMemoCount,
+        });
       }
-
-      onSessionCompleted(completedSessionId);
     },
-    [onSessionCompleted],
+    [],
   );
 
   const handleThemeFinished = useCallback(
@@ -167,14 +171,27 @@ export function useSessionFlow(
         return;
       }
 
+      const currentIndexToSave = currentIndex;
+      const themeIdToSave = currentTheme.id;
+      const isLastThemeToSave =
+        themes.length > 0 && currentIndexToSave === themes.length - 1;
+      const alreadySaved = savedIndexesRef.current.has(currentIndexToSave);
+
+      if (alreadySaved && !isLastThemeToSave) {
+        if (process.env.NODE_ENV === "development") {
+          console.log("handleThemeFinished をスキップ（保存済み）:", {
+            currentIndex: currentIndexToSave,
+            sessionId: sessionIdRef.current,
+          });
+        }
+        return;
+      }
+
       savingRef.current = true;
+      setIsSaving(true);
+      setSaveError(null);
 
       try {
-        const currentIndexToSave = currentIndex;
-        const themeIdToSave = currentTheme.id;
-        const isLastThemeToSave =
-          themes.length > 0 && currentIndexToSave === themes.length - 1;
-
         if (process.env.NODE_ENV === "development") {
           console.log("handleThemeFinished 開始:", {
             currentIndex: currentIndexToSave,
@@ -183,20 +200,39 @@ export function useSessionFlow(
             isLastTheme: isLastThemeToSave,
             totalThemes: themes.length,
             triggeredByUser: finishOptions?.triggeredByUser,
+            alreadySaved,
           });
         }
 
-        const activeSessionId = await saveCurrentMemo(
-          currentIndexToSave,
-          themeIdToSave,
-        );
+        let activeSessionId = sessionIdRef.current;
+        if (!alreadySaved) {
+          activeSessionId = await saveCurrentMemo(
+            currentIndexToSave,
+            themeIdToSave,
+          );
+
+          if (!activeSessionId) {
+            setSaveError(SAVE_ERROR_MESSAGE);
+            return;
+          }
+
+          savedIndexesRef.current.add(currentIndexToSave);
+        }
 
         if (!activeSessionId) {
+          setSaveError(SAVE_ERROR_MESSAGE);
           return;
         }
 
         if (isLastThemeToSave) {
-          await completeSessionFlow(activeSessionId);
+          try {
+            await completeSessionFlow(activeSessionId);
+          } catch (e) {
+            console.error("Failed to complete session", e);
+            setSaveError(COMPLETE_ERROR_MESSAGE);
+            return;
+          }
+          onSessionCompleted(activeSessionId);
           return;
         }
 
@@ -205,6 +241,7 @@ export function useSessionFlow(
         startTimer();
       } finally {
         savingRef.current = false;
+        setIsSaving(false);
       }
     },
     [
@@ -212,6 +249,7 @@ export function useSessionFlow(
       currentIndex,
       currentTheme,
       onAdvanceToNextTheme,
+      onSessionCompleted,
       resetTimer,
       saveCurrentMemo,
       secondsPerTheme,
@@ -227,6 +265,8 @@ export function useSessionFlow(
   return {
     sessionId,
     memoCount,
+    isSaving,
+    saveError,
     handleThemeFinished,
     handleThemeFinishedAuto,
   };

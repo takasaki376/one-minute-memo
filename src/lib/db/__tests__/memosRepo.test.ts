@@ -155,6 +155,55 @@ describe("memosRepo", () => {
       expect(result.textContent).toBe("カスタムIDのメモ");
     });
 
+    it("id 未指定で同じセッション・順番へ再保存しても既存メモを返す", async () => {
+      const first = await saveMemo({
+        sessionId: "s1",
+        themeId: "t1",
+        order: 1,
+        textContent: "最初のテキスト",
+        handwritingType: "none",
+      });
+
+      const second = await saveMemo({
+        sessionId: "s1",
+        themeId: "t1",
+        order: 1,
+        textContent: "後から来たテキスト",
+        handwritingType: "none",
+      });
+
+      expect(second.id).toBe(first.id);
+      expect(second.textContent).toBe("最初のテキスト");
+      expect(await getMemosBySession("s1")).toHaveLength(1);
+    });
+
+    it("異なるセッションや異なる順番は別メモとして保存できる", async () => {
+      await saveMemo({
+        sessionId: "s1",
+        themeId: "t1",
+        order: 1,
+        textContent: "s1-1",
+        handwritingType: "none",
+      });
+      await saveMemo({
+        sessionId: "s1",
+        themeId: "t2",
+        order: 2,
+        textContent: "s1-2",
+        handwritingType: "none",
+      });
+      await saveMemo({
+        sessionId: "s2",
+        themeId: "t1",
+        order: 1,
+        textContent: "s2-1",
+        handwritingType: "none",
+      });
+
+      expect(await getMemosBySession("s1")).toHaveLength(2);
+      expect(await getMemosBySession("s2")).toHaveLength(1);
+    });
+
     it("同じ id を指定して saveMemo すると上書き保存される", async () => {
       const base = {
         id: "memo-1",
