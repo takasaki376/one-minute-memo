@@ -67,10 +67,13 @@ _未認証アカウントの確認メール再送とクラウドデータ復元_
 
 ## 5. 実施結果
 
-1. 調査時点で再送処理、同一 UID の維持、登録画面の再送案内、未認証サインイン・同期の拒否が実装済みであることを確認したため、今回の対応では本番コードに重複変更を加えない。
-2. `mise exec -- bun run test:bun` を実行し、144 件成功・0 件失敗を確認した。
-3. `mise exec -- bun run test:vitest -- src/components/auth/__tests__/AuthSection.test.tsx src/hooks/__tests__/useAuth.test.tsx` を実行し、2 ファイル・12 件成功を確認した。
-4. Firebase 実環境でのメール配信と複数端末を使った E2E は、この実施では未確認。必要な環境を用意できる場合は上記 4.5 の手順で追加確認する。
+1. 調査時点で再送処理、同一 UID の維持、登録画面の再送案内、未認証サインイン・同期の拒否は実装済みだった。不足していたのは、未認証ログイン時の認証案内画面と、その画面からの確認メール再送だった。
+2. `src/components/auth/AuthModal.tsx` で、ログインが `AUTH_EMAIL_NOT_VERIFIED` を返したときに「メール確認が必要です」へ切り替え、対象メールアドレスを表示するようにした。再送はログイン時に入力した資格情報をメモリ内だけで保持し、既存の `onSignUp`（`/api/auth/signup`）を呼ぶ。再送成功・失敗を画面に出し、「ログイン画面へ戻る」も用意した。キャンセルと Escape では資格情報と案内状態を破棄する。送信中は入力欄を編集不可にし、案内表示と再送は送信時の資格情報を使う。閉じる・戻る操作のあとに届いた古い応答は案内・メッセージ・送信中状態を更新しない。
+3. `src/components/auth/__tests__/AuthModal.test.tsx` を追加し、案内画面への切り替え、同一資格情報での再送、再送失敗の表示、ログイン画面への復帰、送信中の入力固定、閉じたあとの遅延応答無視、戻ったあとの再送結果無視を確認した。
+4. `mise exec -- bun run test:bun` を実行し、144 件成功・0 件失敗を確認した。
+5. `mise exec -- bun run test:vitest -- src/components/auth/__tests__/AuthModal.test.tsx src/components/auth/__tests__/AuthSection.test.tsx src/hooks/__tests__/useAuth.test.tsx` を実行し、3 ファイル・19 件成功を確認した。
+6. ブラウザでは `/setting` のログインとヘッダーのログインから、未認証応答を返したときに案内画面へ切り替わること、再送成功・失敗の表示、ログイン画面への復帰、閉じたあとに資格情報が残らないことを確認した。資格情報は URL と `localStorage` / `sessionStorage` に含まれなかった。
+7. Firebase 実環境でのメール配信と、端末 A で同期したデータを端末 B で再送・メール確認・サインイン・同期 pull して復元する E2E は未実施。同一 UID からのクラウドメモ読み出しは `src/lib/auth/__tests__/signup.bun.test.ts` で確認済み。
 
 ---
 

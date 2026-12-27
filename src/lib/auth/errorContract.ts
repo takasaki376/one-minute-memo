@@ -37,6 +37,9 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
 export const AUTH_SIGNUP_SUCCESS_MESSAGE =
   "アカウントを作成しました。確認メールを送信しました。メール内のリンクから認証を完了してください。";
 
+export const AUTH_VERIFICATION_RESENT_MESSAGE =
+  "確認メールを再送しました。メール内のリンクから認証を完了してください。";
+
 const FIREBASE_AUTH_CODE_MAP: Record<string, AuthErrorCode> = {
   "auth/invalid-email": AUTH_ERROR_CODES.INVALID_EMAIL,
   "auth/user-disabled": AUTH_ERROR_CODES.USER_DISABLED,

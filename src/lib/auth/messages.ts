@@ -8,7 +8,15 @@ import {
 
 export {
   AUTH_SIGNUP_SUCCESS_MESSAGE,
+  AUTH_VERIFICATION_RESENT_MESSAGE,
 } from "./errorContract";
+
+export function isEmailNotVerifiedError(error: unknown): boolean {
+  if (error instanceof AuthApiError) {
+    return error.code === AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED;
+  }
+  return errorCodeOf(error) === AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED;
+}
 
 function errorCodeOf(error: unknown): string | null {
   if (
