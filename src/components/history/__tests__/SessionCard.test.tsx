@@ -56,7 +56,7 @@ describe("SessionCard", () => {
   it("does not show detail control when detailHref is omitted", () => {
     render(<SessionCard session={mockSession} />);
 
-    expect(screen.queryByRole("link", { name: "詳細を見る" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /詳細を見る/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "詳細" })).toBeNull();
   });
 
@@ -65,8 +65,9 @@ describe("SessionCard", () => {
       <SessionCard session={mockSession} detailHref="/history/session-1" />,
     );
 
-    const link = screen.getByRole("link", { name: "詳細を見る" });
+    const link = screen.getByRole("link", { name: /詳細を見る/ });
     expect(link).toHaveAttribute("href", "/history/session-1");
+    expect(link).toHaveAccessibleName(/詳細を見る（.+ 開始）/);
   });
 
   it("displays correct theme and memo counts", () => {

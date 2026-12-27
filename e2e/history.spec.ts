@@ -110,7 +110,7 @@ test.describe("履歴確認フロー", () => {
       timeout: SESSION_UI_TIMEOUT,
     });
 
-    // 完了画面から詳細へ（履歴一覧には「詳細を見る」リンクはない）
+    // 完了画面から詳細へ
     const detailLink = page.getByRole("link", {
       name: "このセッションの詳細を見る",
     });
@@ -126,5 +126,60 @@ test.describe("履歴確認フロー", () => {
 
     // 履歴一覧に戻った
     await expect(page).toHaveURL("/history");
+  });
+
+  test("履歴一覧から詳細へ移動し、一覧へ戻れる", async ({ page }) => {
+    await page.goto("/session");
+    const total = await getThemeTotal(page);
+    const textarea = await getVisibleSessionTextarea(page);
+    await textarea.fill("一覧から詳細へ進むメモ");
+
+    for (let i = 0; i < total; i++) {
+      const nextButton = page.getByRole("button", {
+        name: /次へ|終了して次へ|このテーマを終了/,
+      });
+      await nextButton.click();
+      if (i < total - 1) {
+        const nextIndex = i + 2;
+        await expect(themeProgressLocator(page, nextIndex, total)).toBeVisible({
+          timeout: SESSION_UI_TIMEOUT,
+        });
+      }
+    }
+    await expect(page).toHaveURL(/\/session\/complete/, {
+      timeout: SESSION_UI_TIMEOUT,
+    });
+
+    await page.getByRole("link", { name: /履歴一覧/ }).click();
+    await expect(page).toHaveURL(/\/history\/?$/, {
+      timeout: SESSION_UI_TIMEOUT,
+    });
+
+    const listDetailLink = page.getByRole("link", { name: /詳細を見る/ }).first();
+    await expect(listDetailLink).toHaveAttribute("href", /\/history\/.+/);
+    const detailHref = await listDetailLink.getAttribute("href");
+    expect(detailHref).toBeTruthy();
+
+    await Promise.all([
+      page.waitForURL(detailHref ?? /\/history\/.+/, {
+        timeout: SESSION_UI_TIMEOUT,
+      }),
+      listDetailLink.click(),
+    ]);
+
+    await expect(page.getByRole("heading", { name: "セッション詳細" })).toBeVisible({
+      timeout: SESSION_UI_TIMEOUT,
+    });
+    await expect(page.getByText("一覧から詳細へ進むメモ")).toBeVisible({
+      timeout: SESSION_UI_TIMEOUT,
+    });
+
+    await page.getByRole("link", { name: "履歴一覧に戻る" }).click();
+    await expect(page).toHaveURL(/\/history\/?$/, {
+      timeout: SESSION_UI_TIMEOUT,
+    });
+    await expect(
+      page.getByText(/テーマ \d+ 件・メモ \d+ 件/),
+    ).toBeVisible({ timeout: SESSION_UI_TIMEOUT });
   });
 });

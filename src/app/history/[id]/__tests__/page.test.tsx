@@ -85,9 +85,23 @@ describe("HistoryDetailPage", () => {
     expect(screen.getByRole("heading", { name: "メモ一覧" })).toBeInTheDocument();
     expect(screen.getByText("振り返りテーマ")).toBeInTheDocument();
     expect(screen.getByText("詳細ページのテストメモ")).toBeInTheDocument();
+    expect(screen.getByText("詳細ページのテストメモ")).toHaveClass("break-words");
     expect(sessionsRepo.getSessionById).toHaveBeenCalledWith("session-1");
     expect(memosRepo.getMemosBySession).toHaveBeenCalledWith("session-1");
     expect(themesRepo.getThemesByIds).toHaveBeenCalledWith(["theme-a"]);
+  });
+
+  it("keeps long unbroken memo text wrapping inside the card", async () => {
+    const longText = "aiueokakikukeo".repeat(20);
+    (memosRepo.getMemosBySession as Mock).mockResolvedValue([
+      { ...mockMemo, textContent: longText },
+    ]);
+
+    renderPage();
+
+    const memoText = await screen.findByText(longText, {}, { timeout: 5000 });
+    expect(memoText).toHaveClass("break-words");
+    expect(memoText.closest("li")).toHaveClass("min-w-0");
   });
 
   it("shows error when session is not found", async () => {

@@ -301,6 +301,7 @@ export default function HistoryPage() {
             <li key={session.id}>
               <SessionCard
                 session={session}
+                detailHref={`/history/${session.id}`}
                 memos={memosBySessionId.get(session.id) ?? []}
                 resolveThemeTitle={resolveThemeTitle}
               />

@@ -135,7 +135,12 @@ export function SessionCard({
 
         {detailHref ? (
           <div className="mt-2 shrink-0 sm:mt-0">
-            <Button href={detailHref} variant="secondary" size="sm">
+            <Button
+              href={detailHref}
+              variant="secondary"
+              size="sm"
+              aria-label={`詳細を見る（${startedLabel} 開始）`}
+            >
               詳細を見る
             </Button>
           </div>

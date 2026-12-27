@@ -165,7 +165,7 @@ describe("HistoryPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("displays session cards with memos, order badges, and no detail links", async () => {
+  it("displays session cards with memos, order badges, and detail links", async () => {
     mockLoadedHistory();
 
     await act(async () => {
@@ -189,7 +189,10 @@ describe("HistoryPage", () => {
     expect(images.length).toBeGreaterThanOrEqual(1);
     expect(images[0]).toHaveAttribute("src", tinyPng);
 
-    expect(screen.queryByRole("link", { name: "詳細を見る" })).toBeNull();
+    const detailLinks = screen.getAllByRole("link", { name: /詳細を見る/ });
+    expect(detailLinks).toHaveLength(2);
+    expect(detailLinks[0]).toHaveAttribute("href", "/history/session-2");
+    expect(detailLinks[1]).toHaveAttribute("href", "/history/session-1");
   });
 
   it("sorts sessions newest-first (endedAt / startedAt)", async () => {
@@ -232,6 +235,12 @@ describe("HistoryPage", () => {
 
     expect(screen.getByText(/テーマ: 今気になっていることは？/)).toBeInTheDocument();
     expect(screen.queryByText(/テーマ: 別のテーマ/)).not.toBeInTheDocument();
+
+    const filteredDetailLinks = screen.getAllByRole("link", {
+      name: /詳細を見る/,
+    });
+    expect(filteredDetailLinks).toHaveLength(1);
+    expect(filteredDetailLinks[0]).toHaveAttribute("href", "/history/session-1");
   });
 
   it("filters by date and combines with theme filter", async () => {
@@ -263,6 +272,15 @@ describe("HistoryPage", () => {
     expect(
       screen.getByText(/入力内容: 古いメモの本文/),
     ).toBeInTheDocument();
+
+    const dateFilteredDetailLinks = screen.getAllByRole("link", {
+      name: /詳細を見る/,
+    });
+    expect(dateFilteredDetailLinks).toHaveLength(1);
+    expect(dateFilteredDetailLinks[0]).toHaveAttribute(
+      "href",
+      "/history/session-1",
+    );
   });
 
   it("shows no-results message when filters match nothing", async () => {
@@ -286,7 +304,9 @@ describe("HistoryPage", () => {
         screen.getByText("条件に一致するメモがありません"),
       ).toBeInTheDocument();
     });
-    expect(screen.queryByRole("link", { name: "詳細を見る" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /詳細を見る/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("clears filters when clicking 条件をクリア", async () => {
