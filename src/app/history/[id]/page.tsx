@@ -174,7 +174,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
   const durationMinutes = calculateDurationMinutes(started, ended);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto min-w-0 max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
         セッション詳細
       </h1>
@@ -231,7 +231,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
       </section>
 
       {/* メモ一覧 */}
-      <section className="mt-8">
+      <section className="mt-8 min-w-0">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
           メモ一覧
         </h2>
@@ -243,29 +243,29 @@ export default function HistoryDetailPage({ params }: PageProps) {
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex min-w-0 flex-col gap-4">
             {displayMemos.map((memo) => (
               <li
                 key={memo.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm"
+                className="min-w-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm"
               >
-                <header className="flex flex-col gap-1 border-b border-slate-100 dark:border-slate-700 pb-2 mb-3">
-                  <div className="flex items-center justify-between">
+                <header className="flex min-w-0 flex-col gap-1 border-b border-slate-100 dark:border-slate-700 pb-2 mb-3">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                       #{memo.order}
                     </span>
                     {memo.themeCategory && (
-                      <span className="rounded bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                      <span className="max-w-full truncate rounded bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300">
                         {memo.themeCategory}
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 className="min-w-0 break-words text-base font-semibold text-slate-900 dark:text-slate-100">
                     {memo.themeTitle}
                   </h3>
                 </header>
 
-                <div className="mt-3 text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                <div className="mt-3 min-w-0 break-words text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
                   {memo.textContent || (
                     <span className="text-slate-600 dark:text-slate-300">
                       テキストメモはありません。
@@ -274,7 +274,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
                 </div>
 
                 {memo.handwritingDataUrl && (
-                  <div className="mt-3">
+                  <div className="mt-3 min-w-0">
                     <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
                       手書きメモ
                     </p>
