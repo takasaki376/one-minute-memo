@@ -104,6 +104,22 @@ describe("HistoryDetailPage", () => {
     expect(memoText.closest("li")).toHaveClass("min-w-0");
   });
 
+  it("shows the saved memo count even when session.memoCount is stale", async () => {
+    (sessionsRepo.getSessionById as Mock).mockResolvedValue({
+      ...mockSession,
+      memoCount: 1,
+    });
+    (memosRepo.getMemosBySession as Mock).mockResolvedValue([
+      mockMemo,
+      { ...mockMemo, id: "memo-2", order: 2, textContent: "2件目" },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText("2 件", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText("2件目")).toBeInTheDocument();
+  });
+
   it("shows error when session is not found", async () => {
     (sessionsRepo.getSessionById as Mock).mockResolvedValue(undefined);
 

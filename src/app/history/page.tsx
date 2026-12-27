@@ -137,6 +137,14 @@ export default function HistoryPage() {
     return map;
   }, [filteredMemos]);
 
+  const savedMemoCountBySessionId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const memo of memos) {
+      counts.set(memo.sessionId, (counts.get(memo.sessionId) ?? 0) + 1);
+    }
+    return counts;
+  }, [memos]);
+
   /** カレンダー上の「メモあり」表示用（テーマ絞り込み時はその条件後の日付のみ） */
   const memosForDateHints = useMemo(() => {
     return memos.filter((m) => !filterThemeId || m.themeId === filterThemeId);
@@ -300,7 +308,12 @@ export default function HistoryPage() {
           {sortedSessionsForList.map((session) => (
             <li key={session.id}>
               <SessionCard
-                session={session}
+                session={{
+                  ...session,
+                  memoCount:
+                    savedMemoCountBySessionId.get(session.id) ??
+                    session.memoCount,
+                }}
                 detailHref={`/history/${session.id}`}
                 memos={memosBySessionId.get(session.id) ?? []}
                 resolveThemeTitle={resolveThemeTitle}
