@@ -13,9 +13,19 @@ function generateId() {
   return `memo-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function pickExistingMemoForOrder(
+  memos: MemoRecord[],
+  order: number,
+): MemoRecord | undefined {
+  return memos
+    .filter((item) => item.order === order)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+}
+
 /**
  * メモを保存（同じ id があれば上書き）
  * id / createdAt / updatedAt は省略可（未指定時は自動生成）
+ * id 未指定で同じ sessionId + order のメモが既にある場合は、既存内容を上書きせず返す
  */
 export async function saveMemo(
   memo: Omit<MemoRecord, 'id' | 'createdAt' | 'updatedAt'> & {
@@ -25,22 +35,41 @@ export async function saveMemo(
   const db = await getDB();
   const now = new Date().toISOString();
 
-  // 既存レコードがある場合は createdAt を保持
-  let existingRecord: MemoRecord | undefined;
   if (memo.id) {
     const tx = db.transaction(MEMO_STORE, "readonly");
-    existingRecord = (await tx.store.get(memo.id)) as MemoRecord | undefined;
+    const existingRecord = (await tx.store.get(memo.id)) as MemoRecord | undefined;
     await tx.done;
+
+    const record: MemoRecord = {
+      ...memo,
+      id: memo.id,
+      createdAt: existingRecord?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    await db.put(MEMO_STORE, record);
+    return record;
+  }
+
+  const tx = db.transaction(MEMO_STORE, "readwrite");
+  const sessionMemos = (await tx.store
+    .index("by_sessionId")
+    .getAll(memo.sessionId)) as MemoRecord[];
+  const existingForOrder = pickExistingMemoForOrder(sessionMemos, memo.order);
+  if (existingForOrder) {
+    await tx.done;
+    return existingForOrder;
   }
 
   const record: MemoRecord = {
     ...memo,
-    id: memo.id ?? generateId(),
-    createdAt: existingRecord?.createdAt ?? now,
+    id: generateId(),
+    createdAt: now,
     updatedAt: now,
   };
 
-  await db.put(MEMO_STORE, record);
+  await tx.store.put(record);
+  await tx.done;
   return record;
 }
 

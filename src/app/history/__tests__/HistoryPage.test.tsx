@@ -195,6 +195,36 @@ describe("HistoryPage", () => {
     expect(detailLinks[1]).toHaveAttribute("href", "/history/session-1");
   });
 
+  it("shows saved memo counts even when session.memoCount is stale", async () => {
+    (memosRepo.getAllMemos as Mock).mockResolvedValue([
+      mockMemos[1],
+      {
+        ...mockMemos[1],
+        id: "memo-old-dup",
+        order: 1,
+        textContent: "重複した古いメモ",
+        createdAt: "2025-01-10T09:01:00.000Z",
+        updatedAt: "2025-01-10T09:01:00.000Z",
+      },
+    ]);
+    (sessionsRepo.getAllSessions as Mock).mockResolvedValue([
+      {
+        ...mockAllSessions[1],
+        memoCount: 1,
+      },
+    ]);
+    (themesRepo.getThemesByIds as Mock).mockResolvedValue([themeA]);
+
+    await act(async () => {
+      render(<HistoryPage />);
+    });
+
+    expect(
+      await screen.findByText(/テーマ 2 件・メモ 2 件/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/入力内容: 重複した古いメモ/)).toBeInTheDocument();
+  });
+
   it("sorts sessions newest-first (endedAt / startedAt)", async () => {
     mockLoadedHistory();
 

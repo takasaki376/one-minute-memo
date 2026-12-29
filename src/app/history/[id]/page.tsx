@@ -206,7 +206,7 @@ export default function HistoryDetailPage({ params }: PageProps) {
               メモ件数
             </dt>
             <dd className="mt-1 text-slate-900 dark:text-slate-100">
-              {session.memoCount} 件
+              {memos.length} 件
             </dd>
           </div>
           <div>

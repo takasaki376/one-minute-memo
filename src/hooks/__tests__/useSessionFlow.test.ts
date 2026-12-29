@@ -142,6 +142,78 @@ describe("useSessionFlow", () => {
     });
   });
 
+  it("skips a second finish for the same theme after save completes", async () => {
+    const options = createOptions();
+    const { result } = renderHook(() => useSessionFlow(options));
+
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+
+    expect(mockSaveMemo).toHaveBeenCalledTimes(1);
+    expect(options.onAdvanceToNextTheme).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not advance when memo save fails and allows retry", async () => {
+    mockSaveMemo
+      .mockRejectedValueOnce(new Error("save failed"))
+      .mockImplementation(async (memo) => ({
+        ...memo,
+        id: "memo-1",
+        createdAt: "2025-01-01T00:00:00.000Z",
+        updatedAt: "2025-01-01T00:00:00.000Z",
+      }));
+
+    const options = createOptions();
+    const { result } = renderHook(() => useSessionFlow(options));
+
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+
+    expect(options.onAdvanceToNextTheme).not.toHaveBeenCalled();
+    expect(result.current.saveError).toMatch(/保存に失敗/);
+
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+
+    expect(mockSaveMemo).toHaveBeenCalledTimes(2);
+    expect(options.onAdvanceToNextTheme).toHaveBeenCalledWith(1);
+    expect(result.current.saveError).toBeNull();
+  });
+
+  it("retries session completion without saving the last memo again", async () => {
+    mockCompleteSession
+      .mockRejectedValueOnce(new Error("complete failed"))
+      .mockResolvedValueOnce(undefined);
+
+    const options = createOptions({
+      currentIndex: 1,
+      currentTheme: themes[1] ?? null,
+    });
+    const { result } = renderHook(() => useSessionFlow(options));
+
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+
+    expect(mockSaveMemo).toHaveBeenCalledTimes(1);
+    expect(options.onSessionCompleted).not.toHaveBeenCalled();
+    expect(result.current.saveError).toMatch(/完了処理に失敗/);
+
+    await act(async () => {
+      await result.current.handleThemeFinished({ triggeredByUser: true });
+    });
+
+    expect(mockSaveMemo).toHaveBeenCalledTimes(1);
+    expect(mockCompleteSession).toHaveBeenCalledTimes(2);
+    expect(options.onSessionCompleted).toHaveBeenCalledWith("session-1");
+  });
+
   it("delegates auto finish to handleThemeFinished", async () => {
     const options = createOptions();
     const { result } = renderHook(() => useSessionFlow(options));

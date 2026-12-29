@@ -475,6 +475,43 @@ describe("/session page", () => {
     expect(sessionsRepo.completeSession).toHaveBeenCalledTimes(0);
   });
 
+  it("keeps input and allows retry when memo save fails", async () => {
+    const saveMemoMock = memosRepo.saveMemo as unknown as Mock;
+    saveMemoMock.mockRejectedValueOnce(new Error("save failed"));
+
+    await act(async () => {
+      render(<SessionPage />);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("1 / 10")).toBeInTheDocument();
+    });
+
+    await switchToTextTab();
+    const textarea = within(getSplitTextPanel()).getByRole("textbox");
+    const nextButton = within(getSessionControls()).getByRole("button", {
+      name: /次へ/,
+    });
+
+    await act(async () => {
+      fireEvent.change(textarea, { target: { value: "keep this memo" } });
+      fireEvent.click(nextButton);
+    });
+
+    expect(await screen.findByTestId("session-save-error")).toBeInTheDocument();
+    expect(screen.getByText("1 / 10")).toBeInTheDocument();
+    expect(textarea).toHaveValue("keep this memo");
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("session-save-retry"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("2 / 10")).toBeInTheDocument();
+    });
+    expect(saveMemoMock).toHaveBeenCalledTimes(2);
+  });
+
   it("blurs textarea focus when switching to handwriting tab", async () => {
     await act(async () => {
       render(<SessionPage />);

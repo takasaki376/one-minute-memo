@@ -101,7 +101,12 @@ export default function SessionPage() {
     [router],
   );
 
-  const { handleThemeFinished, handleThemeFinishedAuto } = useSessionFlow({
+  const {
+    handleThemeFinished,
+    handleThemeFinishedAuto,
+    isSaving,
+    saveError,
+  } = useSessionFlow({
     themes,
     currentIndex,
     currentTheme,
@@ -309,7 +314,9 @@ export default function SessionPage() {
 
   const currentNumber = currentIndex + 1;
   const total = themes.length;
-  const isInputDisabled = stage !== "running" || secondsLeft === 0;
+  const isInputDisabled = stage !== "running" || secondsLeft === 0 || isSaving;
+  const canFinishTheme =
+    stage === "running" && !isSaving && (secondsLeft > 0 || Boolean(saveError));
   // タブレット + 集中モード時は split 欄ごとアンマウント（hidden のまま TextEditor 等が
   // 残ると ResizeObserver が無駄に走り、ポータル側と二重インスタンスになるのを避ける）
   const mountSplitInputSection = effectiveViewMode === "split";
@@ -326,6 +333,27 @@ export default function SessionPage() {
           aria-atomic="true"
         >
           {`有効なテーマが不足しているため、${themeShortage.actual}件で開始します（設定:${themeShortage.requested}件）。`}
+        </div>
+      )}
+      {saveError && (
+        <div
+          className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+          data-testid="session-save-error"
+          role="alert"
+        >
+          <p>{saveError}</p>
+          <div className="mt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => void handleThemeFinished({ triggeredByUser: true })}
+              disabled={isSaving}
+              data-testid="session-save-retry"
+            >
+              再試行
+            </Button>
+          </div>
         </div>
       )}
       <NarrowSessionFrame>
@@ -437,7 +465,7 @@ export default function SessionPage() {
                   <button
                     type="button"
                     onClick={() => void handleThemeFinished()}
-                    disabled={secondsLeft === 0}
+                    disabled={!canFinishTheme}
                     aria-label="このテーマを終えて次へ"
                     data-testid="session-next-theme"
                     className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-blue-500 text-white hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:pointer-events-none disabled:opacity-50 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
@@ -563,7 +591,7 @@ export default function SessionPage() {
                   size="sm"
                   variant="primary"
                   onClick={() => void handleThemeFinished()}
-                  disabled={secondsLeft === 0}
+                  disabled={!canFinishTheme}
                   className="bg-blue-500 text-white hover:bg-blue-600"
                 >
                   このテーマを終えて次へ
